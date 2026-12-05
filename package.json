@@ -48,5 +48,9 @@
     }
   },
   "description": "Maru Ghar property discovery and management app",
-  "author": "Maru Ghar"
+  "author": "Maru Ghar",
+  "overrides": {
+    "cross-spawn": "^7.1.0",
+    "tar": "^8.0.2"
+  }
 }
