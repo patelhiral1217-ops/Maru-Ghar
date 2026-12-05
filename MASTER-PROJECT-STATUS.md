@@ -566,3 +566,56 @@ verification.
 
 No PR merge, Firestore deployment, Hosting deployment, or fresh backup archive
 was performed as part of this status update.
+
+### Dependency security update — blocking advisories resolved
+
+A refreshed advisory scan (OSV, 299 packages) reported 21 blocking
+high/critical findings that were not present in the earlier scan. All were
+transitive dependencies of the Electron/electron-builder desktop toolchain, not
+of the website, the admin panel or the Advertisement Manager — the feature added
+no new dependencies.
+
+| Package | Was | Now | Why |
+| --- | --- | --- | --- |
+| `cross-spawn` | 7.0.6 | 7.1.2 | CRITICAL command injection on Windows when spawning batch files (GHSA-ghv9-86vm-4v8m) + HIGH argument injection (GHSA-m6qr-m48x-3xhh) |
+| `tar` | 7.5.23 | 8.1.3 | Multiple HIGH findings: symlink-escape extraction paths, zstd-header crash, unbounded memory/CPU on small archives, PAX linkpath injection |
+
+Fix method: npm `overrides` in `package.json` (`cross-spawn: ^7.1.0`,
+`tar: ^8.0.2`) plus a regenerated `package-lock.json`. `electron ^43.8.12`,
+`electron-builder ^26.0.12` and the whole desktop build configuration are
+unchanged, as required — no dependency was removed and no test was weakened.
+
+Important consequence: `tar` 8 declares `engines.node >= 22`. Every GitHub
+Actions workflow in this repository already uses Node 22, so CI is unaffected,
+but a local desktop build must also use Node 22 or newer. The desktop installer
+was **not** rebuilt or verified in this environment (native packaging is not
+supported here); re-run `npm run desktop:win` on Windows with Node 22 to confirm
+packaging still works with the overridden `tar`.
+
+Verification after the change:
+
+- Dependency scan: **passed**, 0 high/critical, 294 packages.
+- `npm test`: **passed**, all 17 chained checks including the Android-emulated
+  swipe suite (26 assertions) and the Advertisement Manager suite
+  (174 assertions).
+
+Still visible and non-blocking: two MODERATE `minimatch` advisories
+(10.2.6 and 9.0.9, fixed in 11.x). Those are pulled in by build glob tooling;
+forcing a major bump to 11.x would risk breaking those tools, so they are left
+visible rather than suppressed.
+
+### Outstanding steps after this update
+
+The following still require the repository owner, because they need
+credentials, live services or physical hardware that are not available here:
+
+1. Review and merge PR #99 (`appjet` → `main`) when ready.
+2. Deploy the updated `firestore.rules` to Firebase project
+   `maru-ghar-gandhinagar-8dbe4`; production Firestore still lacks the
+   `advertisements` rules.
+3. Confirm the Cloudinary unsigned upload preset and test one real admin
+   image/video upload.
+4. Deploy Firebase Hosting after merge.
+5. Test on a physical Android phone and confirm the deployed website.
+6. Re-run the Windows desktop build with Node 22 to confirm packaging with the
+   overridden `tar`.
