@@ -21,6 +21,8 @@ https://maru-ghar-gandhinagar-8dbe4.web.app (old main build).
 | 13-old-live-home.jpg | OLD live site (baseline) — no city picker |
 | 14-mobile-1-column.jpg | User picks 1 card per row on mobile |
 | 15-desktop-1-column.jpg | User picks 1 card per row on desktop |
+| 16-areas-with-new-zones.jpg | Gandhinagar areas now 56: sectors 1-30 + રાંદેસણ, પેથાપુર, દહેગામ, વૈષ્ણોદેવી, ચિલોડા, નાના ચિલોડા, મોટા ચિલોડા |
+| 17-admin-login-gate.jpg | admin.html asks for login before showing the dashboard |
 
 These images are review-only and are not part of the deployed site (`firebase.json` publishes `www/`).
 Delete this folder before or after merge if you do not want it in the repository.
