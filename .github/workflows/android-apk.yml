@@ -1,11 +1,19 @@
 name: Build Maru Ghar Android APK
 on:
   workflow_dispatch:
+    inputs:
+      build_play_bundle:
+        description: 'Play Store AAB પણ બનાવો (signing secrets હોય તો જ બને)'
+        type: boolean
+        default: true
   push:
     branches: ['main']
     tags: ['v*']
 permissions:
   contents: write
+concurrency:
+  group: maru-ghar-android-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -42,44 +50,133 @@ jobs:
           cp assets/maru-ghar-approved-app-icon.png assets/icon.png
           ./node_modules/.bin/capacitor-assets generate --android --iconBackgroundColor '#12382f' --splashBackgroundColor '#12382f'
           test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-      - name: Build release APK (unsigned)
-        run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
-      - name: Sign APK (debug key if secrets missing)
+      - name: Bump version so every Play upload is accepted
+        run: |
+          VC="${GITHUB_RUN_NUMBER}"
+          VN="1.0.${GITHUB_RUN_NUMBER}"
+          sed -i -E "s/versionCode [0-9]+/versionCode ${VC}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"${VN}\"/" android/app/build.gradle
+          echo "versionCode=${VC} versionName=${VN}"
+          grep -nE "versionCode|versionName" android/app/build.gradle | head -5
+      - name: Configure release signing (permanent key when secrets exist, temporary otherwise)
         env:
           KS_B64: ${{ secrets.MARU_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.MARU_KEYSTORE_PASSWORD }}
           KS_ALIAS: ${{ secrets.MARU_KEY_ALIAS }}
         run: |
-          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          IN=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
-          $BT/zipalign -f -p 4 "$IN" aligned.apk
+          set -e
           if [ -n "$KS_B64" ]; then
-            echo "$KS_B64" | base64 -d > release.jks
-            $BT/apksigner sign --ks release.jks --ks-key-alias "$KS_ALIAS" --ks-pass pass:"$KS_PASS" --key-pass pass:"$KS_PASS" --out Maru-Ghar-release.apk aligned.apk
+            echo "$KS_B64" | base64 -d > android/app/release.jks
+            test -s android/app/release.jks
+            PASS="$KS_PASS"; ALIAS="$KS_ALIAS"; MODE=release
+            echo "✅ Permanent signing key from repository secrets"
           else
-            echo "No signing secrets: building TEST debug-signed APK"
-            keytool -genkeypair -keystore debug.jks -storepass android -keypass android -alias dbg -dname "CN=Test" -keyalg RSA -keysize 2048 -validity 3650
-            $BT/apksigner sign --ks debug.jks --ks-key-alias dbg --ks-pass pass:android --key-pass pass:android --out Maru-Ghar-TEST.apk aligned.apk
+            PASS="$(openssl rand -hex 12)"
+            ALIAS="marughar"
+            keytool -genkeypair -keystore android/app/release.jks -storepass "$PASS" -keypass "$PASS" \
+              -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Maru Ghar Test, O=Maru Ghar, L=Gandhinagar, ST=Gujarat, C=IN"
+            MODE=test
+            echo "⚠️ No signing secrets: this build is a TEST build (sideload only, not for Play upload)"
           fi
-          $BT/apksigner verify --print-certs Maru-Ghar-*.apk
-          cp "$(ls Maru-Ghar-*.apk | head -1)" Maru-Ghar.apk
-          sha256sum Maru-Ghar.apk | tee checksum.txt
-      - name: Publish APK as a GitHub release asset (works with Firebase Spark plan)
+          cat >> android/app/build.gradle <<'GRADLE'
+
+          // --- Maru Ghar CI signing (injected by GitHub Actions) ---
+          android {
+              signingConfigs {
+                  maruRelease {
+                      storeFile file("release.jks")
+                      storePassword System.getenv("MARU_KS_PASS")
+                      keyAlias System.getenv("MARU_KS_ALIAS")
+                      keyPassword System.getenv("MARU_KS_PASS")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.maruRelease
+                  }
+              }
+          }
+          GRADLE
+          { echo "MARU_KS_PASS=$PASS"; echo "MARU_KS_ALIAS=$ALIAS"; echo "SIGNING=$MODE"; } >> "$GITHUB_ENV"
+      - name: Build signed APK and Play Store AAB
+        run: |
+          cd android && chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          ./gradlew bundleRelease --no-daemon
+          ls -la app/build/outputs/apk/release/ app/build/outputs/bundle/release/
+      - name: Verify and name artifacts
+        run: |
+          set -e
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          AAB=$(ls android/app/build/outputs/bundle/release/*.aab | head -1)
+          $BT/apksigner verify --print-certs "$APK"
+          if [ "$SIGNING" = "release" ]; then
+            cp "$APK" Maru-Ghar.apk
+            cp "$AAB" Maru-Ghar-PlayStore.aab
+            echo "✅ Release-signed APK + Play Store AAB ready"
+          else
+            cp "$APK" Maru-Ghar-TEST.apk
+            echo "ℹ️ TEST build only. Play Store AAB was built but is not published because a permanent signing key is not configured."
+          fi
+          sha256sum Maru-Ghar*.apk > checksum.txt
+          [ -f Maru-Ghar-PlayStore.aab ] && sha256sum Maru-Ghar-PlayStore.aab >> checksum.txt
+          cat checksum.txt
+      - name: Publish release assets (permanent key configured)
+        if: env.SIGNING == 'release'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
-          name: Maru Ghar latest APK
+          name: Maru Ghar latest APK + Play Store AAB
           prerelease: true
           overwrite_files: true
           files: |
             Maru-Ghar.apk
+            Maru-Ghar-PlayStore.aab
             checksum.txt
           body: |
-            Automatically built Maru Ghar APK.
-            This is a TEST build until a permanent release signing keystore is configured.
+            Maru Ghar — release-signed build.
+
+            - Maru-Ghar.apk — install on any Android phone
+            - Maru-Ghar-PlayStore.aab — upload this file to Google Play Console
+      - name: Publish release assets (test key only)
+        if: env.SIGNING != 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Maru Ghar latest APK (TEST build)
+          prerelease: true
+          overwrite_files: true
+          files: |
+            Maru-Ghar-TEST.apk
+            checksum.txt
+          body: |
+            Maru Ghar — TEST build, signed with a temporary key. Install it to try the app.
+            For a Play Store upload, add the three signing secrets first (see store/SIGNING-SETUP.md).
       - uses: actions/upload-artifact@v4
         with:
           name: maru-ghar-apk
+          if-no-files-found: error
           path: |
-            Maru-Ghar.apk
+            Maru-Ghar*.apk
+            Maru-Ghar-PlayStore.aab
             checksum.txt
+      - name: Build summary
+        run: |
+          {
+            echo "### Maru Ghar Android build"
+            echo ""
+            echo "- Signing: **$SIGNING**"
+            if [ "$SIGNING" = "release" ]; then
+              echo "- ✅ Maru-Ghar.apk (install on phone)"
+              echo "- ✅ Maru-Ghar-PlayStore.aab (upload to Play Console)"
+            else
+              echo "- ⚠️ Maru-Ghar-TEST.apk (sideload only)"
+              echo "- Play upload needs the 3 signing secrets — see store/SIGNING-SETUP.md"
+            fi
+            echo ""
+            echo '```'
+            cat checksum.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
