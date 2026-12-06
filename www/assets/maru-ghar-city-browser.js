@@ -83,7 +83,8 @@
      city.value=chosenCity;
      cityLoadPromise=typeof window.mgSelectCity==='function'?window.mgSelectCity(chosenCity):Promise.resolve(city.dispatchEvent(new Event('change',{bubbles:true})));
     }
-    await cityLoadPromise;
+    // Never block committing the choice on the background listing query.
+    await Promise.race([cityLoadPromise,new Promise(r=>setTimeout(r,1500))]).catch(()=>{});
     city.value=chosenCity;area.value=chosenArea;purpose.value=chosenPurpose;type.value=typeValue;
     if(typeof window.filterProps==='function')window.filterProps();
     updateTriggerLabel();
