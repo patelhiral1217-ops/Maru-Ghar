@@ -1,0 +1,68 @@
+name: Deploy Maru Ghar Firebase Hosting Preview Channel
+# Safe, on-demand preview deploy.
+# - Never touches the live (production) hosting channel.
+# - Does not deploy Firestore rules, indexes or Cloud Functions.
+# - Needs ONE repository secret: FIREBASE_SERVICE_ACCOUNT (service-account JSON
+#   for project maru-ghar-gandhinagar-8dbe4 with "Firebase Hosting Admin").
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Preview channel name (e.g. maru-ghar-preview)'
+        type: string
+        default: 'maru-ghar-preview'
+      expires:
+        description: 'Channel lifetime (e.g. 7d, 30d)'
+        type: string
+        default: '7d'
+permissions:
+  contents: read
+concurrency:
+  group: maru-ghar-preview-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build website folder
+        run: npm run copy-web
+      - name: Run full project validation
+        run: npm test
+      - name: Deploy preview channel (live site stays untouched)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          CHANNEL: ${{ inputs.channel }}
+          EXPIRES: ${{ inputs.expires }}
+        run: |
+          set -e
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT secret is missing. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          SA="$RUNNER_TEMP/maru-ghar-sa.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$SA"
+          chmod 600 "$SA"
+          export GOOGLE_APPLICATION_CREDENTIALS="$SA"
+          npx --yes firebase-tools@latest hosting:channel:deploy "$CHANNEL" \
+            --expires "$EXPIRES" \
+            --project maru-ghar-gandhinagar-8dbe4 \
+            --json > preview.json
+          URL=$(node -e "try{const r=require('./preview.json');const v=Object.values(r.result||{})[0]||{};process.stdout.write(v.url||'')}catch(e){process.stdout.write('')}")
+          if [ -z "$URL" ]; then
+            echo "Raw firebase output:"; cat preview.json; exit 1
+          fi
+          {
+            echo "### Maru Ghar preview channel is live"
+            echo ""
+            echo "- Preview URL: $URL"
+            echo "- Expires: $EXPIRES"
+            echo "- Live site and production channel were NOT changed."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "PREVIEW_URL=$URL" >> "$GITHUB_ENV"
+          rm -f "$SA"
