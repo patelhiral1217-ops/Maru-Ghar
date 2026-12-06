@@ -91,7 +91,9 @@
     // Keep the user at the search controls; results navigation happens only after pressing Search.
    }catch(err){console.error('City/area filter apply failed:',err);}
   }
-  trigger.addEventListener('click',()=>{chosenCity=city.value||'all';chosenArea=area.value||'all';chosenPurpose=purpose.value||'all';step=1;modal.hidden=false;document.body.style.overflow='hidden';show();});
+  trigger.addEventListener('click',()=>{chosenCity=city.value||'all';chosenArea=area.value||'all';chosenPurpose=purpose.value||'all';step=1;modal.hidden=false;document.body.style.overflow='hidden';show();
+   // Pull the latest admin-managed city/area catalog every time the picker opens.
+   if(typeof window.mgReloadCities==='function')Promise.resolve(window.mgReloadCities()).then(()=>{if(!modal.hidden&&step===1){chosenCity=city.value||chosenCity;show();}}).catch(()=>{});});
   back.addEventListener('click',()=>{if(step>1){step--;show();}});
   $('mgCityBrowserCloseFoot').addEventListener('click',close);
   modal.addEventListener('click',e=>{if(e.target.closest('[data-close]'))close();});

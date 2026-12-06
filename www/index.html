@@ -4446,7 +4446,7 @@ Object.assign(window.MG_I18N_DICTIONARY,{
     addAction(tr('👤 એકાઉન્ટ અને મનપસંદ','👤 खाता और पसंदीदा','👤 Account & Favorites'),()=>open('login'));
     addAction(tr('☎ મદદ અને સંપર્ક','☎ सहायता और संपर्क','☎ Help & Contact'),()=>{close(settings);document.getElementById('contact')?.scrollIntoView({behavior:'smooth'})});
     addAction(tr('⌨ ગુજરાતી ટાઇપિંગ મદદ','⌨ गुजराती टाइपिंग सहायता','⌨ Gujarati typing help'),()=>{if(typeof window.mgShowGujaratiTypingHelp==='function')window.mgShowGujaratiTypingHelp();});
-    addAction(tr('🔒 ગોપનીયતા નીતિ','🔒 गोपनीयता नीति','🔒 Privacy Policy'),()=>{window.location.href='privacy.html'});
+    addAction(tr('🔒 ગોપનીયતા નીતિ','🔒 गोपनीयता नीति','🔒 Privacy Policy'),()=>{window.location.href='privacy.html'},'privacy-policy');
     addAction(tr('ℹ મારું ઘર વિશે','ℹ मेरे घर के बारे में','ℹ About Maru Ghar'),()=>window.alert(tr('મારું ઘર — ગાંધીનગર. પ્રોપર્ટી શોધવા અને લિસ્ટ કરવા માટેનું સ્થાનિક પ્લેટફોર્મ.','मेरा घर — गांधीनगर। प्रॉपर्टी खोजने और सूचीबद्ध करने का स्थानीय प्लेटफ़ॉर्म।','Maru Ghar — Gandhinagar. A local platform to find and list properties.')));
     if(exportBtn) actionGrid.appendChild(exportBtn);
     const restoreBtn=document.getElementById('customerRestore'); if(restoreBtn) actionGrid.appendChild(restoreBtn);
