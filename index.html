@@ -4409,6 +4409,11 @@ Object.assign(window.MG_I18N_DICTIONARY,{
     const langSelect=document.createElement('select');langSelect.setAttribute('aria-label','Choose language');langSelect.style.cssText='max-width:52%;padding:9px;border:1px solid #c7ad69;border-radius:9px;background:#fff;color:#17392f;font:inherit';
     [['gu','ગુજરાતી'],['hi','हिन्दी'],['en','English']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;langSelect.appendChild(o)});
     langSelect.value=localStorage.getItem('mg_language')||'gu';langSelect.addEventListener('change',()=>{if(typeof window.mgSetLanguage==='function')window.mgSetLanguage(langSelect.value);const main=document.getElementById('mgLanguage');if(main)main.value=langSelect.value;});langWrap.append(langLabel,langSelect);actionGrid.appendChild(langWrap);
+    // Privacy policy is a first-class Settings entry, not buried at the bottom of the list.
+    const privacyPolicyText=()=>tr('🔒 ગોપનીયતા નીતિ (Privacy Policy)','🔒 गोपनीयता नीति (Privacy Policy)','🔒 Privacy Policy');
+    const privacyPolicyBtn=addAction(privacyPolicyText(),()=>{window.location.href='privacy.html'},'privacy-policy');
+    privacyPolicyBtn.style.cssText='border:1px solid #8b6b14!important;background:linear-gradient(145deg,#fdf3d6,#efdfae)!important;color:#4a3a08!important;font-weight:900';
+    window.addEventListener('mg-language-changed',()=>{privacyPolicyBtn.textContent=privacyPolicyText()});
     const notifyKey='mg_notifications_preference';
     const notifyBtn=addAction('',()=>{const next=localStorage.getItem(notifyKey)==='on'?'off':'on';try{localStorage.setItem(notifyKey,next)}catch(_){};notifyBtn.textContent=notifyText();});
     const notifyText=()=>tr('🔔 સૂચનાઓ: ','🔔 सूचनाएँ: ','🔔 Notifications: ')+(localStorage.getItem(notifyKey)==='on'?tr('ચાલુ','चालू','On'):tr('બંધ','बंद','Off'));
