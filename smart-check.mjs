@@ -113,11 +113,12 @@ assert.equal(emptyIdx.medianRate, 0);
 // ---- existing features untouched ----
 const home = fs.readFileSync('index.html', 'utf8');
 assert.ok(home.includes('assets/maru-ghar-smart.js'), 'Smart module must be loaded by index.html');
-for (const keep of ['id="mgOpenCompare"', 'id="mgRecentlyViewed"', 'id="mgEmiToggle"']) {
-  assert.ok(home.includes(keep), `Existing feature must remain: ${keep}`);
+for (const keep of ['id="mgOpenCompare"', 'id="mgRecentlyViewed"']) {
+  assert.ok(home.includes(keep), `Existing feature must remain in index.html: ${keep}`);
 }
+assert.ok(home.includes('assets/maru-ghar-polish.js'), 'EMI calculator module must stay loaded by index.html');
 const polish = fs.readFileSync('assets/maru-ghar-polish.js', 'utf8');
-assert.ok(polish.includes('emiGo'), 'Existing EMI calculator must remain intact');
+assert.ok(polish.includes('emiGo') && polish.includes('mgEmiToggle'), 'Existing EMI calculator must remain intact');
 const discovery = fs.readFileSync('assets/maru-ghar-discovery.js', 'utf8');
 assert.ok(discovery.includes('compareIds'), 'Existing compare feature must remain intact');
 
