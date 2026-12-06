@@ -74,13 +74,14 @@ const list = [
   { id: 'e', type: 'ફ્લેટ', purpose: 'વેચાણ', city: 'ગાંધીનગર', location: 'સેક્ટર 7', price: 5100000, areaSqft: 1010, closed: true }
 ];
 const similar = api.similarProperties(base, list, 3);
-assert.equal(similar.length, 3, 'Respects the limit');
+assert.equal(similar.length, 2, 'Only meaningfully similar listings are returned (unrelated ones are dropped)');
 assert.ok(!similar.some(p => p.id === 'a'), 'Never returns the base property');
 assert.ok(!similar.some(p => p.id === 'e'), 'Never returns closed listings');
+assert.ok(!similar.some(p => p.id === 'c'), 'Unrelated type/city/price scores zero and is dropped');
 assert.equal(similar[0].id, 'b', 'Closest price/area/type match ranks first');
-assert.ok(similar.every(p => p.id !== 'c' || similar.indexOf(p) === similar.length - 1), 'Unrelated type/city ranks last or is dropped');
 assert.deepEqual(api.similarProperties(base, null), []);
 assert.deepEqual(api.similarProperties(null, list), []);
+assert.equal(api.similarProperties(base, list, 1).length, 1, 'Limit is respected');
 
 // ---- locality insights ----
 const insights = api.localityInsights([
