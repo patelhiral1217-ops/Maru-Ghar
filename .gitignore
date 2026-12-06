@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Signing keys — never commit these
+*.jks
+*.keystore
+maru-ghar-upload.jks
+keystore-base64.txt
+release.jks
+
+# Local env / secrets
+.env
+.env.*
+
+# Build output
+android/
+dist/
+*.apk
+*.aab
+
+# OS noise
+.DS_Store
+Thumbs.db
