@@ -9,7 +9,7 @@ import { chromium } from 'playwright';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const webDir = path.join(root, 'www');
-const shotDir = path.join(root, 'review', 'final');
+const shotDir = process.env.MG_SHOT_DIR || '/tmp/mg-final-shots';
 const PORT = 4310;
 const BASE = `http://127.0.0.1:${PORT}`;
 const CHROME = process.env.MG_CHROME || '/opt/appjet/browser-binaries/chromium-1234/chrome-linux64/chrome';
