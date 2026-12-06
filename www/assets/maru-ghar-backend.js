@@ -73,11 +73,12 @@ function applyCityOptions(extra){
 }
 // Show only the two starting cities until the admin-managed Firestore catalog is loaded.
 function loadCities(){
-  const cacheKey='mg_city_options_v2';
+  const cacheKey='mg_city_options_v3';
   let cached=[];
   try{
     const c=JSON.parse(localStorage.getItem(cacheKey)||'null');
-    if(c&&Date.now()-c.t<6*60*60*1000&&Array.isArray(c.items))cached=c.items;
+    // Short cache so cities/areas added in the admin panel show up on the website quickly.
+    if(c&&Date.now()-c.t<10*60*1000&&Array.isArray(c.items))cached=c.items;
   }catch(_){}
   applyCityOptions(cached);
   return getDocs(collection(db,'cities')).then(s=>{
@@ -86,6 +87,8 @@ function loadCities(){
     try{localStorage.setItem(cacheKey,JSON.stringify({t:Date.now(),items:managed}));}catch(_){}
   }).catch(e=>console.warn('cities load failed (cached/default city list used):',e));
 }
+// Admin changes must appear without a hard refresh: clear the cache and reload the catalog.
+window.mgReloadCities=()=>{try{localStorage.removeItem('mg_city_options_v3')}catch(_){};return loadCities();};
 function isTrustedMapsUrl(value){try{const u=new URL(String(value||''));return u.protocol==='https:'&&(['google.com','www.google.com','maps.google.com','maps.app.goo.gl','goo.gl'].includes(u.hostname.toLowerCase()))&&((u.hostname==='google.com'||u.hostname==='www.google.com')?u.pathname.startsWith('/maps'):u.hostname==='goo.gl'?u.pathname.startsWith('/maps'):true)}catch(_){return false}}
 function mapHref(p){const l=String(p.mapLink||'').trim();if(isTrustedMapsUrl(l))return l;return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([p.location,p.city||'ગાંધીનગર','ગુજરાત'].filter(Boolean).join(', '));}
 // Private entry for the owner: tap the brand 7 times to open the admin login (login is still required).

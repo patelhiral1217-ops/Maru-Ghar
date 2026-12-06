@@ -4409,6 +4409,11 @@ Object.assign(window.MG_I18N_DICTIONARY,{
     const langSelect=document.createElement('select');langSelect.setAttribute('aria-label','Choose language');langSelect.style.cssText='max-width:52%;padding:9px;border:1px solid #c7ad69;border-radius:9px;background:#fff;color:#17392f;font:inherit';
     [['gu','ગુજરાતી'],['hi','हिन्दी'],['en','English']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;langSelect.appendChild(o)});
     langSelect.value=localStorage.getItem('mg_language')||'gu';langSelect.addEventListener('change',()=>{if(typeof window.mgSetLanguage==='function')window.mgSetLanguage(langSelect.value);const main=document.getElementById('mgLanguage');if(main)main.value=langSelect.value;});langWrap.append(langLabel,langSelect);actionGrid.appendChild(langWrap);
+    // Privacy policy is a first-class Settings entry, not buried at the bottom of the list.
+    const privacyPolicyText=()=>tr('🔒 ગોપનીયતા નીતિ (Privacy Policy)','🔒 गोपनीयता नीति (Privacy Policy)','🔒 Privacy Policy');
+    const privacyPolicyBtn=addAction(privacyPolicyText(),()=>{window.location.href='privacy.html'},'privacy-policy');
+    privacyPolicyBtn.style.cssText='border:1px solid #8b6b14!important;background:linear-gradient(145deg,#fdf3d6,#efdfae)!important;color:#4a3a08!important;font-weight:900';
+    window.addEventListener('mg-language-changed',()=>{privacyPolicyBtn.textContent=privacyPolicyText()});
     const notifyKey='mg_notifications_preference';
     const notifyBtn=addAction('',()=>{const next=localStorage.getItem(notifyKey)==='on'?'off':'on';try{localStorage.setItem(notifyKey,next)}catch(_){};notifyBtn.textContent=notifyText();});
     const notifyText=()=>tr('🔔 સૂચનાઓ: ','🔔 सूचनाएँ: ','🔔 Notifications: ')+(localStorage.getItem(notifyKey)==='on'?tr('ચાલુ','चालू','On'):tr('બંધ','बंद','Off'));
@@ -5009,3 +5014,34 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 @media(max-width:360px){.mg-footer-actions .mg-download-app{font-size:8.5px!important}.mg-footer-actions .mg-download-app span{font-size:8px!important}}
 </style>
+
+<style id="mg-city-browser-style-20261206">
+/* Visible city/area picker button (the real selects stay hidden but keep their values). */
+.mg-city-browser-open{display:flex!important;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 16px;border:1px solid #c9a33e;border-radius:12px;background:linear-gradient(145deg,#fffdf5,#f2e7c8);color:#3c2f0c;font-family:inherit;font-weight:800;font-size:15px;line-height:1.2;cursor:pointer}
+.mg-city-browser-open:active{transform:scale(.99)}
+.mg-city-browser{position:fixed;inset:0;z-index:9500;display:flex;align-items:flex-end;justify-content:center;font-family:inherit}
+@media(min-width:700px){.mg-city-browser{align-items:center}}
+.mg-city-browser[hidden]{display:none!important}
+.mg-city-browser-backdrop{position:absolute;inset:0;background:#00000099}
+.mg-city-browser-dialog{position:relative;width:100%;max-width:560px;max-height:88vh;overflow:auto;background:#fffdf7;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px #00000044;padding:16px;color:#17392f}
+@media(min-width:700px){.mg-city-browser-dialog{border-radius:18px}}
+.mg-city-browser-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid #e6d9b4;padding-bottom:10px}
+.mg-city-browser-head small{color:#a08a4a;font-weight:800;letter-spacing:1px}
+.mg-city-browser-head h2{margin:2px 0 0;font-size:19px;color:#17392f}
+.mg-city-browser-close{border:0;background:#f3ead2;color:#5c4a13;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer}
+.mg-city-browser-progress{display:flex;gap:6px;margin:12px 0}
+.mg-city-browser-progress span{flex:1;height:5px;border-radius:99px;background:#e8dfc6}
+.mg-city-browser-progress span.active{background:linear-gradient(90deg,#c9a33e,#8b6b14)}
+.mg-city-browser-content{margin:8px 0 4px}
+.mg-city-browser-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}
+.mg-city-browser-group{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.mg-city-choice{min-height:46px;padding:11px 12px;border:1px solid #d8c79a;border-radius:12px;background:#fff;color:#26362f;font-family:inherit;font-weight:700;font-size:14px;line-height:1.25;text-align:center;cursor:pointer}
+.mg-city-choice.selected{border-color:#8b6b14;background:linear-gradient(145deg,#fdf3d6,#efdfae);color:#4a3a08;box-shadow:0 2px 8px #c9a33e44}
+.mg-city-choice.mg-city-pg{background:#f7f1e2}
+.mg-city-browser-note{margin:10px 0 0;color:#6c5a2a;font-size:13px}
+.mg-city-browser-foot{display:flex;gap:9px;justify-content:space-between;margin-top:14px}
+.mg-city-browser-foot button{flex:1;min-height:44px;border:1px solid #c9a33e;border-radius:11px;background:#fff;color:#5c4a13;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer}
+#mgAppAnnouncement{font-family:inherit}
+</style>
+<script src="assets/maru-ghar-city-browser.js?v=20261206city1" defer></script>
+<script type="module" src="assets/maru-ghar-site-settings.js?v=20261206set1"></script>
