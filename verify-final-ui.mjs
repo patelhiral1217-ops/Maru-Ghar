@@ -81,7 +81,12 @@ async function runViewport(browser, label, viewport) {
   await page.screenshot({ path: path.join(shotDir, `${label}-city-picker.png`) });
 
   await page.getByRole('button', { name: 'મોટા ચિલોડા', exact: true }).first().click();
-  await page.waitForTimeout(700);
+  // The picker commits the choice after its background listing query settles (bounded),
+  // so wait for the dialog to close instead of a fixed delay.
+  await page.waitForFunction(() => {
+    const m = document.getElementById('mgCityBrowser');
+    return !m || m.hidden;
+  }, null, { timeout: 10000 }).catch(() => {});
   const triggerText = (await trigger.innerText()).trim();
   check(`[${label}] selection label shows city + area`, triggerText.includes('ગાંધીનગર') && triggerText.includes('મોટા ચિલોડા'), triggerText);
 
