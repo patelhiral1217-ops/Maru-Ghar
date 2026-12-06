@@ -619,3 +619,86 @@ credentials, live services or physical hardware that are not available here:
 5. Test on a physical Android phone and confirm the deployed website.
 6. Re-run the Windows desktop build with Node 22 to confirm packaging with the
    overridden `tar`.
+
+---
+
+## 17. Addendum — 6 December 2026: APK + Play Store package completed
+
+This addendum records work done after the 21 November snapshot. It does not
+replace the history above; it is the current state.
+
+### 17.1 New application feature (additive only)
+
+`assets/maru-ghar-smart.js` — property intelligence panel, loaded by
+`index.html` before the OTA bundle:
+
+- **Similar properties** — scores candidates on type, purpose, city, price and
+  area distance, drops closed listings and unrelated items, ranks the closest.
+- **Locality price insight** — average / median / min / max ₹ per sq ft for the
+  same city+area, plus how the current property compares to that average.
+- Exposed as `window.mgSmartApi` and `window.mgOpenSimilar`.
+- It never re-implements listing rendering, favourites, compare, recently-viewed
+  or the EMI calculator; it reads listings through the existing
+  `window.mgGetPropertyById` bridge and appends two optional blocks.
+
+Verified as already present and working before this change (not rebuilt):
+EMI calculator (`assets/maru-ghar-polish.js`), 3-property compare
+(`assets/maru-ghar-discovery.js`), recently-viewed (`assets/maru-ghar-backend.js`),
+saved searches, photo/video filter, maps, WhatsApp contact, price-drop
+notifications, admin approval workflow, Advertisement Manager.
+
+### 17.2 Tests
+
+`smart-check.mjs` added to the chain. `npm test` now runs **18** checks and
+passes, including price parsing (lakh/crore), similarity scoring, locality
+insight maths, price index, and additive-only integration guards that assert
+the existing compare/recently-viewed/EMI features remain intact.
+
+### 17.3 Android build workflow (`.github/workflows/android-apk.yml`)
+
+One click now produces:
+
+- `Maru-Ghar.apk` — installable on a phone
+- `Maru-Ghar-PlayStore.aab` — upload to Play Console (when signing secrets exist)
+
+Details: Gradle signing config is injected in CI; `versionCode` and
+`versionName` auto-increment from the run number so every Play upload is
+accepted; `apksigner verify --print-certs` runs before publishing; both files
+plus SHA-256 checksums go to the `apk-latest` release and to the
+`maru-ghar-apk` artifact; the job summary states which mode was used.
+
+**Security decision:** this repository is public, so the keystore is never
+committed and never uploaded as an artifact. Without the three secrets the
+workflow builds a temporary-key TEST APK only and deliberately does not publish
+a Play bundle.
+
+### 17.4 Play Store package (`store/`)
+
+| File | Purpose |
+|---|---|
+| `store/icon-512.png` | Play icon, 512×512 |
+| `store/feature-graphic-1024x500.png` | Feature graphic |
+| `store/screenshots/phone-1-home.png` | Screenshot 1080×1920 |
+| `store/screenshots/phone-2-listings.png` | Screenshot 1080×1920 |
+| `store/screenshots/phone-5-emi-calculator.png` | Screenshot 1080×1920 |
+| `store/PLAY-STORE-LISTING.md` | App name, short/full description, category, content rating, ads answer |
+| `store/DATA-SAFETY.md` | Every Data safety form answer |
+| `store/SIGNING-SETUP.md` | How to create the upload key and add the 3 secrets |
+| `store/README-PLAY-STORE.md` | Step-by-step upload guide |
+
+`scripts/make-keystore.mjs` (`npm run make-keystore`) creates the upload keystore
+and prints the three secret values. `.gitignore` blocks `*.jks`, `*.keystore`
+and `keystore-base64.txt` so a key can never be committed by accident.
+
+### 17.5 Still requires the repository owner
+
+1. Run the workflow once (APK works immediately, no secrets needed).
+2. For Play: create the upload key and add the three secrets — see
+   `store/SIGNING-SETUP.md`.
+3. Play Console account ($25) and identity verification.
+4. Deploy Firebase Hosting once so the privacy policy URL
+   `https://maru-ghar-gandhinagar-8dbe4.web.app/privacy.html` is live
+   (Play requires a reachable privacy policy URL).
+5. Deploy `firestore.rules` (unchanged from the previous snapshot) and confirm
+   the Cloudinary upload preset.
+6. Test on a physical Android phone.
