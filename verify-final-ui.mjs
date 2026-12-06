@@ -85,8 +85,10 @@ async function runViewport(browser, label, viewport) {
   const triggerText = (await trigger.innerText()).trim();
   check(`[${label}] selection label shows city + area`, triggerText.includes('ગાંધીનગર') && triggerText.includes('મોટા ચિલોડા'), triggerText);
 
-  const bodyText = await page.locator('body').innerText();
-  check(`[${label}] Privacy Policy present in app`, bodyText.includes('ગોપનીયતા'));
+  // The Privacy Policy entry lives inside the Settings panel, which is hidden until
+  // opened, so read textContent instead of innerText.
+  const domText = await page.evaluate(() => document.body.textContent || '');
+  check(`[${label}] Privacy Policy present in app`, domText.includes('ગોપનીયતા'));
 
   await page.selectOption('#mgLanguage', 'en');
   await page.waitForTimeout(1000);
