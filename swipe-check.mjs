@@ -140,11 +140,7 @@ function harnessHtml() {
 </head><body>
 <div id="harness">
   <div class="property">
-<<<<<<< HEAD
-    <div class="photo mg-slider" data-n="3" data-cur="0">
-=======
     <div class="photo mg-slider" data-direction="both" data-n="3" data-cur="0">
->>>>>>> origin/main
       <div class="mg-track">
         <div class="mg-slide" data-i="0" data-mg-open="1" role="button" aria-label="photo 1"></div>
         <div class="mg-slide" data-i="1" data-mg-open="1" role="button" aria-label="photo 2"></div>
@@ -168,12 +164,6 @@ function harnessHtml() {
   function goTo(i) {
     i = ((i % n) + n) % n;
     sl.dataset.cur = String(i);
-<<<<<<< HEAD
-    track.style.transform = 'translateX(' + (-i * 100) + '%)';
-    count.textContent = (i + 1) + ' / ' + n;
-  }
-  /* Same delegation shape as assets/maru-ghar-backend.js. */
-=======
     const axis = sl.dataset.axis || 'horizontal';
     track.style.flexDirection = axis === 'vertical' ? 'column' : 'row';
     track.style.transform = axis === 'vertical' ? 'translateY(' + (-i * 100) + '%)' : 'translateX(' + (-i * 100) + '%)';
@@ -185,7 +175,6 @@ function harnessHtml() {
     sl.dataset.axis = 'vertical';
     goTo(Number(sl.dataset.cur) + (e.detail.direction > 0 ? 1 : -1));
   });
->>>>>>> origin/main
   sl.addEventListener('click', function (e) {
     var b = e.target.closest('[data-mg-step]');
     if (!b) { window.__taps++; return; }
@@ -292,11 +281,7 @@ async function main() {
     const demoCounter = card.locator('.mg-demo-counter');
 
     const touchAction = await demoPhoto.evaluate((el) => getComputedStyle(el).touchAction);
-<<<<<<< HEAD
-    check('demo photo touch-action is pan-y', touchAction === 'pan-y', 'got ' + touchAction);
-=======
     check('demo photo allows native vertical scrolling', touchAction.includes('pan-y'), 'got ' + touchAction);
->>>>>>> origin/main
 
     let before = parseCounter(await demoCounter.textContent());
     check('demo counter is readable', !!before && before.total > 1, JSON.stringify(before));
@@ -319,22 +304,6 @@ async function main() {
 
     before = after;
     box = await demoPhoto.boundingBox();
-<<<<<<< HEAD
-    await swipe(cdp, box, 0, -170);
-    after = parseCounter(await demoCounter.textContent());
-    check('demo vertical swipe keeps the photo (page scroll preserved)',
-      !!after && after.index === before.index,
-      before && (before.index + '/' + before.total) + ' -> ' + (after && after.index + '/' + after.total));
-
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await sleep(200);
-    const scrollBefore = await page.evaluate(() => window.scrollY);
-    box = await demoPhoto.boundingBox();
-    await swipe(cdp, box, 0, -220);
-    const scrollAfter = await page.evaluate(() => window.scrollY);
-    check('vertical swipe over a gallery scrolls the page', scrollAfter > scrollBefore,
-      scrollBefore + ' -> ' + scrollAfter);
-=======
     const pageYBefore = await page.evaluate(() => window.scrollY);
     await swipe(cdp, box, 0, -170);
     after = parseCounter(await demoCounter.textContent());
@@ -342,7 +311,6 @@ async function main() {
     check('vertical finger movement scrolls the page, not the demo photo',
       !!after && after.index === before.index && pageYAfter > pageYBefore,
       'photo ' + (before && before.index) + ' -> ' + (after && after.index) + ', pageY ' + pageYBefore + ' -> ' + pageYAfter);
->>>>>>> origin/main
 
     /* ---------------- 2. Live listing gallery (shipped module + real CSS) ---------------- */
     const hp = await context.newPage();
@@ -370,11 +338,7 @@ async function main() {
 
     const slideTouchAction = await hp.evaluate(() =>
       getComputedStyle(document.querySelector('.mg-slide')).touchAction);
-<<<<<<< HEAD
-    check('live slide touch-action is pan-y', slideTouchAction === 'pan-y', 'got ' + slideTouchAction);
-=======
     check('live slide allows native vertical scrolling', slideTouchAction.includes('pan-y'), 'got ' + slideTouchAction);
->>>>>>> origin/main
 
     const harnessInfo = await hp.evaluate(() => {
       const sl = document.querySelector('.mg-slider');
@@ -408,18 +372,6 @@ async function main() {
     check('live swipe used the existing Previous control once', st.clicks.prev === 1,
       JSON.stringify(st.clicks));
 
-<<<<<<< HEAD
-    /* Main supports vertical photo navigation (Admin can choose vertical,
-       horizontal or both). A vertical swipe must advance the photo and keep the
-       counter in sync, exactly like the horizontal gesture. */
-    await sleep(800);
-    const beforeVertical = (await hState()).cur;
-    await swipe(hcdp, await hBox('.mg-slider'), 0, -160);
-    st = await hState();
-    check('live vertical swipe advances the photo (both-axis navigation)',
-      st.cur === String(+beforeVertical + 1), beforeVertical + ' -> ' + st.cur);
-    check('live counter follows the vertical swipe', st.count === '2 / 3', st.count);
-=======
     /* Vertical finger movement must remain native page scrolling on Android,
        including when the gesture starts over a live photo. */
     await hp.evaluate(() => { document.body.style.minHeight = '1600px'; window.scrollTo(0, 0); });
@@ -432,7 +384,6 @@ async function main() {
     check('live vertical gesture scrolls page, not photo',
       st.cur === beforeVertical,
       'photo ' + beforeVertical + ' -> ' + st.cur + ', pageY ' + pageYBeforeLive + ' -> ' + pageYAfterLive + ' (native page scroll is separately verified on homepage demo)');
->>>>>>> origin/main
 
     /* The existing buttons must still work, including right after a swipe.
        Tapped through real touch events (not a synthetic mouse click) because
@@ -456,26 +407,15 @@ async function main() {
     const nextTopmost = await activate('.mg-slider .mg-next');
     check('live Next button is not covered by the slider', nextTopmost === true, String(nextTopmost));
     st = await hState();
-<<<<<<< HEAD
-    /* Re-baselined: the vertical swipe above left the gallery on photo 2. */
-    check('live Next button still advances the photo', st.cur === '2', 'cur=' + st.cur);
-    check('live counter follows the Next button', st.count === '3 / 3', st.count);
-=======
     /* The vertical swipe must leave the gallery on photo 1 (index 0). */
     check('live Next button still advances the photo', st.cur === '1', 'cur=' + st.cur);
     check('live counter follows the Next button', st.count === '2 / 3', st.count);
->>>>>>> origin/main
 
     await sleep(400);
     await activate('.mg-slider .mg-prev');
     st = await hState();
-<<<<<<< HEAD
-    check('live Previous button still goes back', st.cur === '1', 'cur=' + st.cur);
-    check('live counter follows the Previous button', st.count === '2 / 3', st.count);
-=======
     check('live Previous button still goes back', st.cur === '0', 'cur=' + st.cur);
     check('live counter follows the Previous button', st.count === '1 / 3', st.count);
->>>>>>> origin/main
   } finally {
     await browser.close().catch(() => {});
     await new Promise((r) => server.close(r));

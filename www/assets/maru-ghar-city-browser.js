@@ -17,8 +17,6 @@
   modal.innerHTML='<div class="mg-city-browser-backdrop" data-close="1"></div><section class="mg-city-browser-dialog" role="dialog" aria-modal="true" aria-labelledby="mgCityBrowserTitle"><header class="mg-city-browser-head"><div><small>MARU GHAR</small><h2 id="mgCityBrowserTitle"></h2></div><button type="button" class="mg-city-browser-close" data-close="1" aria-label="Close">×</button></header><div class="mg-city-browser-progress"><span data-step="1"></span><span data-step="2"></span><span data-step="3"></span></div><div class="mg-city-browser-content" id="mgCityBrowserContent"></div><footer class="mg-city-browser-foot"><button type="button" id="mgCityBrowserBack"></button><button type="button" id="mgCityBrowserCloseFoot"></button></footer></section>';
   document.body.appendChild(modal);
   const content=$('mgCityBrowserContent'),title=$('mgCityBrowserTitle'),back=$('mgCityBrowserBack');
-  // Show the active city on the button so the visitor always sees the current filter.
-  const cityLabel=()=>city.value&&city.value!=='all'?city.value+' ▾':t('city');
   let step=1,chosenCity=city.value||'all',chosenArea='all',chosenPurpose='all',busy=false;
   let cityLoadPromise=Promise.resolve();
   const types=[['all','allProps'],['ઘર','house'],['ફ્લેટ','flat'],['દુકાન','shop'],['રેસિડેન્શિયલ પ્લોટ','res'],['કોમર્શિયલ પ્લોટ','com'],['ઓફિસ','office'],['વેરહાઉસ','warehouse'],['પી.જી. (PG)','pg']];
@@ -79,19 +77,6 @@
    content.replaceChildren();setProgress();
    if(step===1)showCities();else showAreas();
   }
-<<<<<<< HEAD
-  function apply(typeValue){
-   city.value=chosenCity;area.value=chosenArea;purpose.value=chosenPurpose;type.value=typeValue;
-   const run=()=>{if(typeof window.filterProps==='function')window.filterProps();const cat=[...document.querySelectorAll('#listings .cat')].find(b=>b.dataset.cat===(typeValue==='all'?'all':typeValue));if(cat)cat.click();close();$('listings')?.scrollIntoView({behavior:'smooth',block:'start'});};
-   if(city.value!==(window.__mgAppliedCity||city.value)){city.dispatchEvent(new Event('change',{bubbles:true}));}
-   trigger.textContent=cityLabel();
-   run();
-  }
-  trigger.addEventListener('click',()=>{chosenCity=city.value||'all';chosenArea='all';chosenPurpose='all';step=1;modal.hidden=false;document.body.style.overflow='hidden';show();
-   // Pull the latest admin-managed city/area catalog every time the picker opens.
-   if(typeof window.mgReloadCities==='function')Promise.resolve(window.mgReloadCities()).then(()=>{if(!modal.hidden&&step===1){chosenCity=city.value||chosenCity;show();}}).catch(()=>{});});
-  city.addEventListener('change',()=>{trigger.textContent=cityLabel();});
-=======
   async function apply(typeValue){
    try{
     if(city.value!==chosenCity){
@@ -107,19 +92,13 @@
    }catch(err){console.error('City/area filter apply failed:',err);}
   }
   trigger.addEventListener('click',()=>{chosenCity=city.value||'all';chosenArea=area.value||'all';chosenPurpose=purpose.value||'all';step=1;modal.hidden=false;document.body.style.overflow='hidden';show();});
->>>>>>> origin/main
   back.addEventListener('click',()=>{if(step>1){step--;show();}});
   $('mgCityBrowserCloseFoot').addEventListener('click',close);
   modal.addEventListener('click',e=>{if(e.target.closest('[data-close]'))close();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close();});
   $('mgListingTitleButton')?.addEventListener('click',()=>$('listings')?.scrollIntoView({behavior:'smooth',block:'start'}));
-<<<<<<< HEAD
-  window.addEventListener('mg-language-changed',()=>{trigger.textContent=cityLabel();if(!modal.hidden)show();});
-  trigger.textContent=cityLabel();
-=======
   window.addEventListener('mg-language-changed',()=>{updateTriggerLabel();if(!modal.hidden)show();});
   updateTriggerLabel();
->>>>>>> origin/main
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
