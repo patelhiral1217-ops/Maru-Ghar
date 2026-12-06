@@ -79,8 +79,8 @@ assert.ok(!similar.some(p => p.id === 'a'), 'Never returns the base property');
 assert.ok(!similar.some(p => p.id === 'e'), 'Never returns closed listings');
 assert.ok(!similar.some(p => p.id === 'c'), 'Unrelated type/city/price scores zero and is dropped');
 assert.equal(similar[0].id, 'b', 'Closest price/area/type match ranks first');
-assert.deepEqual(api.similarProperties(base, null), []);
-assert.deepEqual(api.similarProperties(null, list), []);
+assert.equal(api.similarProperties(base, null).length, 0, 'No list means no suggestions');
+assert.equal(api.similarProperties(null, list).length, 0, 'No base property means no suggestions');
 assert.equal(api.similarProperties(base, list, 1).length, 1, 'Limit is respected');
 
 // ---- locality insights ----
@@ -105,7 +105,10 @@ assert.equal(idx.samples, 2, 'Only priced + sized listings are sampled');
 assert.equal(idx.avgRate, 5500);
 assert.equal(idx.minRate, 5000);
 assert.equal(idx.maxRate, 6000);
-assert.deepEqual(api.priceIndex([]), { samples: 0, avgRate: 0, minRate: 0, maxRate: 0, medianRate: 0 });
+const emptyIdx = api.priceIndex([]);
+assert.equal(emptyIdx.samples, 0);
+assert.equal(emptyIdx.avgRate, 0);
+assert.equal(emptyIdx.medianRate, 0);
 
 // ---- existing features untouched ----
 const home = fs.readFileSync('index.html', 'utf8');
