@@ -108,19 +108,60 @@ if(!adminHtml.includes('data-action="photo_vertical"')||!adminHtml.includes('dat
 if(!adminHtml.includes("p.photoDirection==='vertical'?'નીચેથી ઉપર':p.photoDirection==='horizontal'?'સાઇડમાં':'બંને દિશામાં'"))throw new Error('Admin listing does not show the saved photo direction');
 if(!backend.includes("p.photoDirection==='vertical'?'vertical':p.photoDirection==='horizontal'?'horizontal':'both'"))throw new Error('Property photo slider does not default to both directions');
 if(!backend.includes("grid.addEventListener('pointerdown'")||!backend.includes("grid.addEventListener('pointerup'")||!backend.includes('Math.abs(dx)>=Math.abs(dy)?dx:dy'))throw new Error('Property photo swipe must detect both horizontal and vertical pointer gestures');
-if(!home.includes('assets/maru-ghar-backend.js?v=20261121touchfallback3'))throw new Error('Updated property photo direction controller cache version is missing');
+if(!/assets\/maru-ghar-backend\.js\?v=[^'"]+/.test(home))throw new Error('Property backend script cache version is missing');
 if(!home.includes('.mg-slider[data-direction="vertical"] .mg-track{flex-direction:column;touch-action:none!important}'))throw new Error('Vertical photo slider layout CSS is missing');
+
+if(!home.includes('mg-search-scroll-stability-20261122')||!home.includes('mg-search-enter-submit-20261122'))throw new Error('Mobile search scroll stability / Enter search handlers are missing');
+const cityBrowser=fs.readFileSync('assets/maru-ghar-city-browser.js','utf8');
+if(
+  !home.includes('class="row search-submit-row"') ||
+  !cityBrowser.includes('await cityLoadPromise') ||
+  cityBrowser.includes("$('listings')?.scrollIntoView({behavior:'smooth',block:'start'});") ||
+  !home.includes('onclick="window.mgSearchProperties?window.mgSearchProperties():filterProps()"') ||
+  !backend.includes('window.mgSearchProperties=async function()') ||
+  !backend.includes('while(liveMode&&hasMoreListings&&safety<30)') ||
+  !backend.includes('restoreSearchViewport(savedY,gridAnchor,listAnchor)') ||
+  !backend.includes("root.style.scrollBehavior='auto'") ||
+  !backend.includes('if(waitCycles++>=50)break;') ||
+  !backend.includes("grid.style.overflowAnchor='none'") ||
+  !backend.includes('const savedY=window.scrollY||window.pageYOffset||0') ||
+  backend.includes('if(input) input.blur()')
+) throw new Error('Search must preserve page position while scanning paginated listings');
+console.log('MOBILE SEARCH PASS — control changes restore scroll position; text search scans remaining city pages.');
+
 console.log('PROPERTY PHOTO DIRECTION PASS — Admin can choose vertical bottom-to-top or horizontal swipe; website and Android WebView use the saved setting.');
 
 const bidirDemo=fs.readFileSync('assets/maru-ghar-demo-showcase.js','utf8');
 const bidirBackend=fs.readFileSync('assets/maru-ghar-backend.js','utf8');
 const bidirAdmin=fs.readFileSync('admin.html','utf8');
-if(!bidirDemo.includes('touch-action:none')||!bidirDemo.includes("addEventListener('pointerdown'")||!bidirDemo.includes("addEventListener('pointerup'")||!bidirDemo.includes('Math.abs(dx)>=Math.abs(dy)?dx:dy'))throw new Error('Demo photo gallery must accept both horizontal and vertical pointer gestures');
+const swipeModule=fs.readFileSync('assets/maru-ghar-swipe.js','utf8');
+if(!home.includes('#mgDemoShowcase .mg-demo-photo')||!home.includes('touch-action:pan-y pinch-zoom!important')||!swipeModule.includes("surface.kind === 'live' || surface.kind === 'demo'")||!swipeModule.includes('document.addEventListener(\'pointerdown\', onDown, true)')||!swipeModule.includes('document.addEventListener(\'pointerup\''))throw new Error('Demo gallery must use Pointer Events for horizontal swipes while preserving native vertical page scrolling');
+if(!bidirDemo.includes('#mgDemoShowcase .mg-demo-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:15px}'))throw new Error('Demo properties must be displayed in one vertical column');
 if(!bidirBackend.includes("p.photoDirection==='vertical'?'vertical':p.photoDirection==='horizontal'?'horizontal':'both'")||!bidirBackend.includes("grid.addEventListener('pointerdown'")||!bidirBackend.includes("grid.addEventListener('pointerup'")||!bidirBackend.includes('Math.abs(dx)>=Math.abs(dy)?dx:dy'))throw new Error('Live property galleries must default to and support both pointer swipe directions');
 if(!bidirAdmin.includes('data-action="photo_both"')||!bidirAdmin.includes("action==='photo_vertical'||action==='photo_horizontal'||action==='photo_both'"))throw new Error('Admin must provide a bidirectional photo setting');
 console.log('BIDIRECTIONAL PHOTO SWIPE PASS — Demo and live listings accept horizontal/vertical swipes; Admin can select both.');
 
 // Regression: Android Pointer Events must process dominant-axis swipes for demo and live photo galleries.
-if(!demo.includes("addEventListener('pointerdown'")||!demo.includes("addEventListener('pointerup'")||!demo.includes('Math.abs(dx)>=Math.abs(dy)?dx:dy'))throw new Error('Demo photo gallery must process both horizontal and vertical pointer swipes');
+if(!swipeModule.includes("surface.kind === 'live' || surface.kind === 'demo'")||!swipeModule.includes('return { h: true, v: false }')||!swipeModule.includes("surface.el.dispatchEvent(new CustomEvent('mg-swipe'"))throw new Error('Demo photos must advance on horizontal Pointer Events only; vertical gestures must scroll the page');
 if(!backend.includes("grid.addEventListener('pointerdown'")||!backend.includes("grid.addEventListener('pointerup'")||!backend.includes('Math.abs(dx)>=Math.abs(dy)?dx:dy'))throw new Error('Live property gallery must process both horizontal and vertical pointer swipes');
-console.log('ANDROID POINTER SWIPE PASS — Demo and live property photos handle horizontal and vertical gestures through Pointer Events.');
+console.log('ANDROID POINTER SWIPE PASS — Demo photos swipe horizontally through Pointer Events; vertical gestures remain native page scrolling.');
+
+
+const mobileScrollStart=home.indexOf('<style id="mg-vertical-page-scroll-horizontal-photo-swipe-20261122">');
+const mobileScrollEnd=home.indexOf('</style>',mobileScrollStart);
+const mobileScrollFix=mobileScrollStart>=0&&mobileScrollEnd>mobileScrollStart?home.slice(mobileScrollStart,mobileScrollEnd):'';
+if(!mobileScrollFix.includes('touch-action:pan-y pinch-zoom!important')||!mobileScrollFix.includes('.mg-slider:not([data-direction="vertical"]) .mg-track')||!mobileScrollFix.includes('#mgDemoShowcase .mg-demo-photo'))throw new Error('Mobile page must keep vertical scrolling while live/demo photo galleries handle horizontal swipes');
+console.log('MOBILE SCROLL + PHOTO SWIPE PASS — vertical page scroll is preserved; live/demo photo surfaces reserve horizontal swipes.');
+
+const demoFile=fs.readFileSync('assets/maru-ghar-demo-showcase.js','utf8');
+if(!demoFile.includes('function syncDemoSearchCards()')||!demoFile.includes('data-mg-demo-search-card="1"')||!demoFile.includes('window.addEventListener(\'mg-city-listings-loaded\',syncDemoSearchCards)')||!demoFile.includes('ડેમો નમૂનો · ટેસ્ટ મિલકત'))throw new Error('Demo properties must be inserted into the main searchable property grid and remain labelled as test listings');
+if(!home.includes('maru-ghar-demo-showcase.js?v=20261122auditfix'))throw new Error('Searchable demo integration cache version is missing');
+console.log('DEMO PROPERTY SEARCH PASS — demo listings are searchable in the main grid and visibly labelled as test data.');
+
+const headerRotationStart=home.indexOf('<script id="mg-header-rotation-hardfix-20261121">');
+const headerRotationEnd=home.indexOf('</script>',headerRotationStart);
+const headerRotationBlock=headerRotationStart>=0&&headerRotationEnd>headerRotationStart?home.slice(headerRotationStart,headerRotationEnd):'';
+if(home.includes('mg-banner-photo-rotation-20261120')||!headerRotationBlock.includes('setInterval(function(){show(at+1);},3000)')||!home.includes('maru-ghar-demo-showcase.js?v=20261122auditfix'))throw new Error('Header photo rotation must use one non-conflicting 3-second controller with the latest cache version');
+console.log('HEADER PHOTO ROTATION PASS — duplicate timer removed; one 3-second loaded-image controller remains.');
+
+

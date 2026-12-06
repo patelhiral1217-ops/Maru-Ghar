@@ -74,6 +74,7 @@
      main's both-axis navigation. */
   function axesFor(surface) {
     if (surface.kind === 'lightbox') return { h: true, v: false };
+<<<<<<< HEAD
     if (surface.kind === 'live') {
       if (surface.dir === 'vertical') return { h: false, v: true };
       if (surface.dir === 'horizontal') return { h: true, v: false };
@@ -85,6 +86,19 @@
   /* Reuse the existing controls so counters and media state stay in sync. */
   function step(surface, dir) {
     if (surface.kind === 'live') {
+=======
+    if (surface.kind === 'live' || surface.kind === 'demo') {
+      /* Photos change only on a clear left/right gesture; vertical movement always scrolls the page. */
+      return { h: true, v: false };
+    }
+    return { h: true, v: false };
+  }
+
+  /* Reuse the existing controls so counters and media state stay in sync. */
+  function step(surface, dir, axis) {
+    if (surface.kind === 'live') {
+      if (axis === 2) { surface.host.dispatchEvent(new CustomEvent('mg-swipe', { bubbles: true, detail: { direction: dir, axis: 'vertical' } })); return; }
+>>>>>>> origin/main
       var btn = surface.host.querySelector('[data-mg-step="' + dir + '"]');
       if (btn) btn.click();
       return;
@@ -161,13 +175,24 @@
     if (!active || (e && e.pointerId !== active.id)) return;
     var a = active;
     active = null;
+<<<<<<< HEAD
     if (cancelled || (a.axis !== 1 && a.axis !== 2)) return;
+=======
+    /* Some Android WebViews send pointercancel even after a clear horizontal drag.
+       Keep that already-classified horizontal swipe; vertical cancellation remains
+       native page scrolling and must never change the demo photo. */
+    if ((cancelled && a.axis !== 1 && a.axis !== 2) || (a.axis !== 1 && a.axis !== 2)) return;
+>>>>>>> origin/main
     var delta = a.axis === 1 ? a.x - a.x0 : a.y - a.y0;
     var dt = Math.max(1, Date.now() - a.t0);
     var box = a.surface.el.getBoundingClientRect();
     var span = (a.axis === 1 ? box.width : box.height) || 1;
     if (!committed(delta, dt, span)) return;
+<<<<<<< HEAD
     step(a.surface, delta < 0 ? 1 : -1); // advance first, so the button click is not swallowed
+=======
+    step(a.surface, delta < 0 ? 1 : -1, 1); // advance first, so the button click is not swallowed
+>>>>>>> origin/main
     suppress = { el: a.surface.host, until: Date.now() + CLICK_GUARD_MS };
   }
 
