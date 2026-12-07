@@ -5121,11 +5121,12 @@ html,body{max-width:100%;overflow-x:hidden}
 
 
 <style id="mg-admin-entry-visible-20261207">
-/* One visible admin entry per viewport so the admin panel is reachable from the UI.
+/* One visible admin entry per viewport so the admin panel is reachable from the UI:
+   the nav link on desktop, the compact header button on mobile.
    Duplicate admin buttons stay hidden and the admin page itself still requires login. */
-#adminQuick,.admin-quick,.mg-admin-premium{display:none!important;visibility:hidden!important;pointer-events:none!important}
-#adminNavLink,a#adminNavLink.admin-link,a[href="admin.html#login"]{display:inline-flex!important;visibility:visible!important;pointer-events:auto!important}
-.mg-admin-direct{display:none!important}
+#adminQuick,.admin-quick,.mg-admin-premium,.mg-head-action[href="admin.html#login"],a.admin-quick,a.mg-admin-premium{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#adminNavLink,a#adminNavLink.admin-link{display:inline-flex!important;visibility:visible!important;pointer-events:auto!important}
+a.mg-admin-direct{display:none!important;visibility:hidden!important;pointer-events:none!important}
 @media(max-width:850px){
   #adminNavLink,a#adminNavLink.admin-link{display:none!important}
   a.mg-admin-direct{display:inline-flex!important;visibility:visible!important;pointer-events:auto!important;align-items:center;gap:6px;padding:7px 11px;border-radius:9px;border:1px solid #FFDD00;background:#ffffff14;color:#FFDD00!important;font-weight:800;font-size:12px;text-decoration:none;white-space:nowrap}
