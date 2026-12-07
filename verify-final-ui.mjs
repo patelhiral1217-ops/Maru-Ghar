@@ -65,6 +65,16 @@ async function runViewport(browser, label, viewport) {
   const trigger = page.locator('#mgCityBrowserOpen');
   await trigger.waitFor({ state: 'visible', timeout: 25000 });
   check(`[${label}] city button visible on home`, true);
+
+  // The admin panel must be reachable from the public UI: exactly one admin entry is
+  // shown per viewport (header link on desktop, compact header button on mobile).
+  // The admin page itself still requires login, so this only exposes the entry point.
+  const adminSelector = label === 'mobile' ? 'a.mg-admin-direct' : '#adminNavLink';
+  const adminEntryVisible = await page.locator(adminSelector).first().isVisible().catch(() => false);
+  const adminEntryCount = await page.locator('a[href="admin.html#login"]:visible').count();
+  check(`[${label}] admin panel link visible on home`, adminEntryVisible && adminEntryCount === 1,
+    `${adminSelector}=${adminEntryVisible} visibleAdminLinks=${adminEntryCount}`);
+
   await page.screenshot({ path: path.join(shotDir, `${label}-home.png`) });
 
   await trigger.click();
