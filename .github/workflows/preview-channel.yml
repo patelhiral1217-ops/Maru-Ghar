@@ -57,12 +57,26 @@ jobs:
           if [ -z "$URL" ]; then
             echo "Raw firebase output:"; cat preview.json; exit 1
           fi
+          ADMIN_URL="${URL%/}/admin.html"
+          echo "Checking the direct admin page: $ADMIN_URL"
+          CODE=$(curl -sS -o "$RUNNER_TEMP/admin.html" -w '%{http_code}' "$ADMIN_URL")
+          if [ "$CODE" != "200" ]; then
+            echo "::error::/admin.html returned HTTP $CODE on the preview channel"
+            exit 1
+          fi
+          if ! grep -q 'id="loginForm"' "$RUNNER_TEMP/admin.html"; then
+            echo "::error::/admin.html did not serve the admin login page (index fallback)"
+            exit 1
+          fi
           {
             echo "### Maru Ghar preview channel is live"
             echo ""
             echo "- Preview URL: $URL"
+            echo "- Admin login (direct): $ADMIN_URL"
+            echo "- /admin.html verified: HTTP $CODE with the admin login form"
             echo "- Expires: $EXPIRES"
             echo "- Live site and production channel were NOT changed."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "PREVIEW_URL=$URL" >> "$GITHUB_ENV"
+          echo "ADMIN_URL=$ADMIN_URL" >> "$GITHUB_ENV"
           rm -f "$SA"
