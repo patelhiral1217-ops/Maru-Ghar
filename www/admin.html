@@ -281,8 +281,7 @@ async function mgDestroyMedia(items){try{const list=(items||[]).filter(x=>x&&x.p
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginStatus').textContent='લોગિન ચકાસાઈ રહ્યો છે…';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value)}catch(err){$('loginStatus').textContent='લોગિન નિષ્ફળ. ઈમેલ/પાસવર્ડ તપાસો.';console.error(err)}});
 onAuthStateChanged(auth,async user=>{
   if(!user||user.uid!==ADMIN_UID){
-    // Everyone except the admin is sent back to the public site; the login form shows only on admin.html#login
-    if(location.hash!=='#login'){location.replace('index.html');return}
+    // /admin.html always renders the admin login form; the dashboard stays locked until the admin account signs in.
     if(user){await signOut(auth);$('loginStatus').textContent='આ એકાઉન્ટને એડમિન અધિકાર નથી.'}
     document.documentElement.style.visibility='visible';
     $('login').classList.remove('hidden');$('dashboard').classList.add('hidden');return}
