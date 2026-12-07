@@ -1,0 +1,36 @@
+name: Deploy Maru Ghar Firebase Hosting Preview Channel
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Preview channel name
+        required: true
+        default: maru-ghar-preview
+      expires:
+        description: Channel lifetime
+        required: true
+        default: 7d
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run copy-web
+      - run: npm test
+      - name: Deploy preview only
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          CHANNEL: ${{ inputs.channel }}
+          EXPIRES: ${{ inputs.expires }}
+        run: |
+          set -e
+          test -n "$FIREBASE_SERVICE_ACCOUNT"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npx --yes firebase-tools@latest hosting:channel:deploy "$CHANNEL" --expires "$EXPIRES" --project maru-ghar-gandhinagar-8dbe4
