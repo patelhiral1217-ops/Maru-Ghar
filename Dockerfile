@@ -8,7 +8,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
 
-COPY server.js ./server.js
+COPY server.cjs ./server.cjs
 COPY www ./www
 
 # Run as the unprivileged built-in node user.
@@ -16,4 +16,4 @@ RUN chown -R node:node /app
 USER node
 
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "server.cjs"]
