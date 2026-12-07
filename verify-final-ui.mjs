@@ -124,6 +124,20 @@ async function runViewport(browser, label, viewport) {
     `loginForm=${loginCount} dashboardHidden=${dashHidden}`);
   await page.screenshot({ path: path.join(shotDir, `${label}-admin-login.png`) });
 
+  // Direct /admin.html (without the #login hash) must stay on the admin page and show the login form.
+  await page.goto(`${BASE}/admin.html`, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.waitForTimeout(2500);
+  const directPath = await page.evaluate(() => location.pathname);
+  const directLogin = await page.locator('#loginForm').count();
+  const directDashHidden = await page.evaluate(() => {
+    const d = document.querySelector('#dashboard');
+    return !d || d.classList.contains('hidden');
+  });
+  check(`[${label}] /admin.html opens the admin login directly (no hash)`,
+    directPath.endsWith('/admin.html') && directLogin === 1 && directDashHidden,
+    `path=${directPath} loginForm=${directLogin} dashboardHidden=${directDashHidden}`);
+  await page.screenshot({ path: path.join(shotDir, `${label}-admin-direct.png`) });
+
   const realErrors = pageErrors.filter((m) => !NETWORK_NOISE.test(m));
   check(`[${label}] no application page errors`, realErrors.length === 0, realErrors.slice(0, 2).join(' | '));
   if (pageErrors.length !== realErrors.length) {
