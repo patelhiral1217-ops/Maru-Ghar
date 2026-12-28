@@ -158,7 +158,11 @@ function sliderHtml(p,media){
   const direction=p.photoDirection==='vertical'?'vertical':p.photoDirection==='horizontal'?'horizontal':'both';
   const vertical=direction==='vertical';
   const controls=media.length>1?(vertical?`<button type="button" class="mg-nav mg-prev" data-mg-step="-1" aria-label="પહેલાનો ફોટો">↑</button><button type="button" class="mg-nav mg-next" data-mg-step="1" aria-label="આગળનો ફોટો">↓</button><span class="mg-count">1 / ${media.length}</span>`:`<button type="button" class="mg-nav mg-prev" data-mg-step="-1" aria-label="પહેલાનો ફોટો">‹</button><button type="button" class="mg-nav mg-next" data-mg-step="1" aria-label="આગળનો ફોટો">›</button><span class="mg-count">1 / ${media.length}</span>`):'';
-  return `<div class="photo mg-slider" data-direction="${direction}" data-n="${media.length}" data-cur="0"><div class="mg-track">${media.map((m,i)=>slideHtml(m,i,alt)).join('')}</div>${pill}${controls}</div>`;
+  const previews=media.map((m,i)=>({m,i})).filter(x=>x.m.t==='img').slice(0,2);
+  const photoTotal=media.filter(m=>m.t==='img').length;
+  const extraPhotos=Math.max(0,photoTotal-2);
+  const pair=previews.length===2?`<div class="mg-preview-pair" aria-label="બે પ્રોપર્ટી ફોટા">${previews.map(x=>`<button type="button" class="mg-preview-tile" data-mg-open="1" data-mg-index="${x.i}" aria-label="પ્રોપર્ટી ફોટો ${x.i+1}" style="background-image:url('${esc(x.m.s||x.m.url)}')"></button>`).join('')}<button type="button" class="mg-preview-more" data-mg-open="1" data-mg-index="0" aria-label="બધા ફોટા જુઓ">${extraPhotos>0?`+${extraPhotos} Photos`:'બધા ફોટા જુઓ'}</button></div>`:'';
+  return `<div class="photo mg-slider" data-direction="${direction}" data-n="${media.length}" data-cur="0">${pair}<div class="mg-track">${media.map((m,i)=>slideHtml(m,i,alt)).join('')}</div>${pill}${controls}</div>`;
 }
 const sliderData=new WeakMap();
 function goTo(sl,idx,gestureAxis){
@@ -209,7 +213,8 @@ if(grid){
     const sl=e.target.closest('.mg-slider'); if(!sl)return;
     const step=e.target.closest('[data-mg-step]');
     if(step){goTo(sl,+sl.dataset.cur + +step.dataset.mgStep,'horizontal');return;}
-    if(e.target.closest('[data-mg-open]')){const m=sliderData.get(sl);if(m)openLb(m,+sl.dataset.cur);}
+    const openTarget=e.target.closest('[data-mg-open]');
+    if(openTarget){const m=sliderData.get(sl);if(m){const requested=Number(openTarget.dataset.mgIndex);openLb(m,Number.isInteger(requested)&&requested>=0?requested:+sl.dataset.cur);}}
   });
   /* Swiping the photo strip is owned by assets/maru-ghar-swipe.js: it clicks the
      existing [data-mg-step] buttons, so counters, lazy images and video pausing all
