@@ -790,3 +790,9 @@ No requirement in this section is considered complete merely because a source ma
 - **Demo deletion issue remains open:** the showcase uses built-in hard-coded sample cards and reads `settings/demoShowcase.hiddenIds`, but the admin UI currently has no management control for those IDs. Deleting a Firestore listing cannot delete a built-in sample card. Add a clear admin-only hide/restore control for demo samples and verify public refresh; do not delete real listings.
 - **Important visual issue to verify:** demo showcase CSS and full-page detail styles contain different `object-fit` declarations; the main media viewer must remain `contain` while small card thumbnails may use crop. Validate on phone/desktop.
 - Remaining live and device checks remain as listed in sections 17–18. Do not claim complete from static source markers alone.
+
+## 20. Form wizard regression correction — 28 December 2026
+
+- Grouped the listing wizard into five meaningful sections without deleting optional fields or changing required-field rules.
+- First CI attempt correctly caught an outdated `i18n-check.mjs` assertion that expected each field to be a separate wizard step. Updated the regression assertion to validate the five new groups instead.
+- New head: `035980b7a24757d86fc05aa6babf93a74bfd0819`. Quality, validation, Windows and Android workflows have been queued for this exact head. Do not treat the form change as verified until these runs finish successfully.
