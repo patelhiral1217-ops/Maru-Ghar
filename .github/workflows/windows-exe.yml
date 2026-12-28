@@ -5,6 +5,14 @@ on:
     branches: [main]
     paths:
       - 'desktop/**'
+      - 'assets/**'
+      - 'scripts/**'
+      - 'index.html'
+      - 'admin.html'
+      - 'privacy.html'
+      - 'download.html'
+      - 'firestore.rules'
+      - 'firebase.json'
       - 'package.json'
       - 'package-lock.json'
       - 'icon.ico'
@@ -13,6 +21,14 @@ on:
     branches: [main, work/maru-gallery-two-photo-shorts-2026-12-28]
     paths:
       - 'desktop/**'
+      - 'assets/**'
+      - 'scripts/**'
+      - 'index.html'
+      - 'admin.html'
+      - 'privacy.html'
+      - 'download.html'
+      - 'firestore.rules'
+      - 'firebase.json'
       - 'package.json'
       - 'package-lock.json'
       - 'icon.ico'
