@@ -45,7 +45,7 @@ jobs:
           ./node_modules/.bin/capacitor-assets generate --android --iconBackgroundColor '#12382f' --splashBackgroundColor '#12382f'
           test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
       - name: Build release APK (unsigned)
-        run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease bundleRelease --no-daemon
       - name: Sign APK (debug key if secrets missing)
         env:
           KS_B64: ${{ secrets.MARU_KEYSTORE_BASE64 }}
@@ -57,15 +57,23 @@ jobs:
           $BT/zipalign -f -p 4 "$IN" aligned.apk
           if [ -n "$KS_B64" ]; then
             echo "$KS_B64" | base64 -d > release.jks
-            $BT/apksigner sign --ks release.jks --ks-key-alias "$KS_ALIAS" --ks-pass pass:"$KS_PASS" --key-pass pass:"$KS_PASS" --out Maru-Ghar-release.apk aligned.apk
+            SIGN_KEY=release.jks
+            SIGN_ALIAS="$KS_ALIAS"
+            SIGN_PASS="$KS_PASS"
+            $BT/apksigner sign --ks "$SIGN_KEY" --ks-key-alias "$SIGN_ALIAS" --ks-pass pass:"$SIGN_PASS" --key-pass pass:"$SIGN_PASS" --out Maru-Ghar-release.apk aligned.apk
           else
-            echo "No signing secrets: building TEST debug-signed APK"
+            echo "No signing secrets: building TEST debug-signed APK and AAB"
             keytool -genkeypair -keystore debug.jks -storepass android -keypass android -alias dbg -dname "CN=Test" -keyalg RSA -keysize 2048 -validity 3650
-            $BT/apksigner sign --ks debug.jks --ks-key-alias dbg --ks-pass pass:android --key-pass pass:android --out Maru-Ghar-TEST.apk aligned.apk
+            SIGN_KEY=debug.jks
+            SIGN_ALIAS=dbg
+            SIGN_PASS=android
+            $BT/apksigner sign --ks "$SIGN_KEY" --ks-key-alias "$SIGN_ALIAS" --ks-pass pass:"$SIGN_PASS" --key-pass pass:"$SIGN_PASS" --out Maru-Ghar-TEST.apk aligned.apk
           fi
           $BT/apksigner verify --print-certs Maru-Ghar-*.apk
           cp "$(ls Maru-Ghar-*.apk | head -1)" Maru-Ghar.apk
-          sha256sum Maru-Ghar.apk | tee checksum.txt
+          jarsigner -keystore "$SIGN_KEY" -storepass "$SIGN_PASS" -keypass "$SIGN_PASS" -signedjar Maru-Ghar.aab android/app/build/outputs/bundle/release/app-release.aab "$SIGN_ALIAS"
+          jarsigner -verify -verbose -certs Maru-Ghar.aab
+          sha256sum Maru-Ghar.apk Maru-Ghar.aab | tee checksum.txt
       - name: Publish APK as a GitHub release asset (works with Firebase Spark plan)
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -76,6 +84,7 @@ jobs:
           overwrite_files: true
           files: |
             Maru-Ghar.apk
+            Maru-Ghar.aab
             checksum.txt
           body: |
             Automatically built Maru Ghar APK.
