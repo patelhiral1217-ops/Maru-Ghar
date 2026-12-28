@@ -283,7 +283,35 @@ function mgIsTrustedMapsUrl(value){try{const u=new URL(String(value||''));const 
 const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 if(!isFirebaseConfigured()){ $('loginStatus').textContent='Firebase config અધૂરી છે.'; $('loginForm').querySelector('button').disabled=true; }
 const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
-async function mgDestroyMedia(items){try{const list=(items||[]).filter(x=>x&&x.publicId).map(x=>({publicId:String(x.publicId),type:/\/video\/upload\//.test(x.url||'')?'video':'image'}));if(!list.length)return;await httpsCallable(getFunctions(app),'deleteListingMedia')({items:list})}catch(e){console.warn('Cloudinary cleanup skipped',e)}} let allListings=[], lastAdminDoc=null, moreAdmin=true, loadingAdmin=false; const ADMIN_PAGE_SIZE=100;
+const MG_MEDIA_CLEANUP_KEY='mg_pending_cloudinary_cleanup_v1';
+function mgReadPendingMediaCleanup(){try{const value=JSON.parse(localStorage.getItem(MG_MEDIA_CLEANUP_KEY)||'[]');return Array.isArray(value)?value:[]}catch(_){return[]}}
+function mgQueuePendingMediaCleanup(items){try{const all=[...mgReadPendingMediaCleanup(),...(items||[])];const unique=new Map(all.filter(x=>x&&x.publicId).map(x=>[String(x.type||'image')+':'+String(x.publicId),{publicId:String(x.publicId),type:x.type==='video'?'video':'image'}]));localStorage.setItem(MG_MEDIA_CLEANUP_KEY,JSON.stringify([...unique.values()].slice(-500)))}catch(e){console.warn('Could not persist pending Cloudinary cleanup',e)}}
+async function mgDestroyMedia(items){
+ const list=(items||[]).filter(x=>x&&x.publicId).map(x=>({publicId:String(x.publicId),type:/\\/video\\/upload\\//.test(x.url||'')?'video':'image'}));
+ if(!list.length)return {deleted:0,failed:0,skipped:false,pending:0};
+ try{
+  const response=await httpsCallable(getFunctions(app),'deleteListingMedia')({items:list}),data=response?.data||{};
+  if(data.skipped||Number(data.failed)>0){mgQueuePendingMediaCleanup(list);return {...data,pending:list.length}}
+  return {...data,pending:0};
+ }catch(e){mgQueuePendingMediaCleanup(list);console.error('Cloudinary cleanup queued for retry',e);return {deleted:0,failed:list.length,pending:list.length,error:e}}
+}
+async function mgRetryPendingMediaCleanup(){
+ const pending=mgReadPendingMediaCleanup();if(!pending.length)return;
+ let remaining=pending;
+ for(let attempt=0;attempt<10&&remaining.length;attempt++){
+  const batch=remaining.slice(0,50);
+  try{
+   const response=await httpsCallable(getFunctions(app),'deleteListingMedia')({items:batch}),data=response?.data||{};
+   if(data.skipped||Number(data.failed)>0)break;
+   const done=new Set(batch.map(x=>String(x.type||'image')+':'+String(x.publicId)));
+   remaining=remaining.filter(x=>!done.has(String(x.type||'image')+':'+String(x.publicId)));
+   localStorage.setItem(MG_MEDIA_CLEANUP_KEY,JSON.stringify(remaining));
+  }catch(e){console.warn('Pending Cloudinary cleanup retry failed',e);break}
+ }
+ const status=$('dashStatus');
+ if(status&&remaining.length)status.textContent='Cloudinary માં '+remaining.length+' મીડિયા ફાઇલની સફાઈ બાકી છે. Admin Panel ફરી ખોલતાં ફરી પ્રયાસ થશે.';
+ else if(status&&pending.length)status.textContent='બાકી રહેલી Cloudinary મીડિયા સફાઈ પૂર્ણ થઈ.';
+} let allListings=[], lastAdminDoc=null, moreAdmin=true, loadingAdmin=false; const ADMIN_PAGE_SIZE=100;
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginStatus').textContent='લોગિન ચકાસાઈ રહ્યો છે…';try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value)}catch(err){$('loginStatus').textContent='લોગિન નિષ્ફળ. ઈમેલ/પાસવર્ડ તપાસો.';console.error(err)}});
 onAuthStateChanged(auth,async user=>{
   if(!user||user.uid!==ADMIN_UID){
@@ -294,7 +322,7 @@ onAuthStateChanged(auth,async user=>{
     $('login').classList.remove('hidden');$('dashboard').classList.add('hidden');return}
   document.documentElement.style.visibility='visible';
   $('login').classList.add('hidden');$('dashboard').classList.remove('hidden');
-  await loadListings();loadCityAdmin();loadSiteUrl();loadReports();loadMgAppContentSettings();loadDemoSampleManager();startPendingWatch();registerPush();
+  await loadListings();loadCityAdmin();loadSiteUrl();loadReports();loadMgAppContentSettings();loadDemoSampleManager();startPendingWatch();registerPush();mgRetryPendingMediaCleanup();
 });
 
 const MG_DEMO_SAMPLES=[
@@ -482,8 +510,8 @@ if(action==='delphoto'||action==='delvideo'){
   if(!confirm('આ ફાઇલ લિસ્ટિંગમાંથી કાયમ માટે કાઢી નાખવી છે? (વેબસાઇટ અને APK બંનેમાંથી જશે)'))return;
   const p=allListings.find(x=>x.id===id);if(!p)return;const key=action==='delphoto'?'photos':'videos';
   const arr=Array.isArray(p[key])?[...p[key]]:[];const removed=arr.splice(Number(button.dataset.i),1);button.disabled=true;
-  try{await updateDoc(doc(db,'listings',id),{[key]:arr});await mgDestroyMedia(removed);await loadListings()}catch(e){$('dashStatus').textContent='ફાઇલ ડિલીટ નિષ્ફળ. Firebase Rules (નવા) Publish કર્યા છે કે નહીં તપાસો.';console.error(e);button.disabled=false}
-  return}if(action==='delete'&&!confirm('આ પ્રોપર્ટીનું લિસ્ટિંગ કાયમ માટે ડિલીટ કરવું છે?'))return;button.disabled=true;try{if(action==='delete'){const _p=allListings.find(x=>x.id===id)||{};const _media=[...(Array.isArray(_p.photos)?_p.photos:[]),...(Array.isArray(_p.videos)?_p.videos:[])];await deleteDoc(doc(db,'listings',id));await mgDestroyMedia(_media);await deleteDoc(doc(db,'listingContacts',id)).catch(()=>{})}else {let reviewNote='';if(action==='reject'){reviewNote=prompt('નામંજૂર કરવાનું કારણ લખો (વૈકલ્પિક, વધુમાં વધુ 300 અક્ષર):',selectedProperty.reviewNote||'');if(reviewNote===null){button.disabled=false;return}reviewNote=reviewNote.trim().slice(0,300)}await updateDoc(doc(db,'listings',id),{status:action==='approve'?'approved':'rejected',reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid,reviewNote:action==='reject'?reviewNote:''})}await loadListings()}catch(e){$('dashStatus').textContent='ફેરફાર નિષ્ફળ. Firebase Rules તપાસો.';console.error(e);button.disabled=false}}
+  try{await updateDoc(doc(db,'listings',id),{[key]:arr});const cleanup=await mgDestroyMedia(removed);await loadListings();if(cleanup.pending)$('dashStatus').textContent='ફાઇલ લિસ્ટિંગમાંથી દૂર થઈ, પરંતુ Cloudinary સફાઈ બાકી છે. Admin Panel ફરી ખોલતાં પ્રયાસ થશે.'}catch(e){$('dashStatus').textContent='ફાઇલ ડિલીટ નિષ્ફળ. Firebase Rules (નવા) Publish કર્યા છે કે નહીં તપાસો.';console.error(e);button.disabled=false}
+  return}if(action==='delete'&&!confirm('આ પ્રોપર્ટીનું લિસ્ટિંગ કાયમ માટે ડિલીટ કરવું છે?'))return;button.disabled=true;try{if(action==='delete'){const _p=allListings.find(x=>x.id===id)||{};const _media=[...(Array.isArray(_p.photos)?_p.photos:[]),...(Array.isArray(_p.videos)?_p.videos:[])];await deleteDoc(doc(db,'listings',id));const cleanup=await mgDestroyMedia(_media);await deleteDoc(doc(db,'listingContacts',id));if(cleanup.pending)$('dashStatus').textContent='લિસ્ટિંગ અને ખાનગી સંપર્ક દૂર થયા; Cloudinary માં '+cleanup.pending+' મીડિયા ફાઇલની સફાઈ બાકી છે. ફરી Admin ખોલતાં પ્રયાસ થશે.'}else {let reviewNote='';if(action==='reject'){reviewNote=prompt('નામંજૂર કરવાનું કારણ લખો (વૈકલ્પિક, વધુમાં વધુ 300 અક્ષર):',selectedProperty.reviewNote||'');if(reviewNote===null){button.disabled=false;return}reviewNote=reviewNote.trim().slice(0,300)}await updateDoc(doc(db,'listings',id),{status:action==='approve'?'approved':'rejected',reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid,reviewNote:action==='reject'?reviewNote:''})}await loadListings()}catch(e){$('dashStatus').textContent='ફેરફાર નિષ્ફળ. Firebase Rules તપાસો.';console.error(e);button.disabled=false}}
 const VIDEO_TYPES=['video/mp4','video/webm','video/quicktime'];
 const VIDEO_MAX=25*1024*1024;
 function uploadVideoOnce(file,onProgress){
