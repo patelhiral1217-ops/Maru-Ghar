@@ -510,7 +510,7 @@ async function init() {
       const gridAnchor=grid?grid.style.overflowAnchor:'';
       const listingHost=document.getElementById('listings');
       const listAnchor=listingHost?listingHost.style.overflowAnchor:'';
-      currentCity=String(nextCity||'').trim()===LAUNCH_CITY?LAUNCH_CITY:LAUNCH_CITY;
+      currentCity=LAUNCH_CITY;
       if(cityEl)cityEl.value=currentCity;
       populateAreaFilter(currentCity);
       let wait=0;
