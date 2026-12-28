@@ -287,7 +287,7 @@ const MG_MEDIA_CLEANUP_KEY='mg_pending_cloudinary_cleanup_v1';
 function mgReadPendingMediaCleanup(){try{const value=JSON.parse(localStorage.getItem(MG_MEDIA_CLEANUP_KEY)||'[]');return Array.isArray(value)?value:[]}catch(_){return[]}}
 function mgQueuePendingMediaCleanup(items){try{const all=[...mgReadPendingMediaCleanup(),...(items||[])];const unique=new Map(all.filter(x=>x&&x.publicId).map(x=>[String(x.type||'image')+':'+String(x.publicId),{publicId:String(x.publicId),type:x.type==='video'?'video':'image'}]));localStorage.setItem(MG_MEDIA_CLEANUP_KEY,JSON.stringify([...unique.values()].slice(-500)))}catch(e){console.warn('Could not persist pending Cloudinary cleanup',e)}}
 async function mgDestroyMedia(items){
- const list=(items||[]).filter(x=>x&&x.publicId).map(x=>({publicId:String(x.publicId),type:/\\/video\\/upload\\//.test(x.url||'')?'video':'image'}));
+ const list=(items||[]).filter(x=>x&&x.publicId).map(x=>({publicId:String(x.publicId),type:String(x.url||'').includes('/video/upload/')?'video':'image'}));
  if(!list.length)return {deleted:0,failed:0,skipped:false,pending:0};
  try{
   const response=await httpsCallable(getFunctions(app),'deleteListingMedia')({items:list}),data=response?.data||{};
