@@ -220,7 +220,13 @@ button:active,.primary:active,.approve:active,.reject:active{transform:translate
 
 </div></details>
 <details class="mg-cms-items-fold"><summary>📚 બનાવેલા વિભાગો — ખેંચીને ક્રમ અથવા જગ્યા બદલો</summary><div id="mgCmsList" class="mg-cms-list">લોડ થઈ રહ્યા છે…</div></details>
-<details class="mg-cms-items-fold"><summary>🗑️ કચરાપેટી — Delete થયેલું પાછું લાવો</summary><p class="muted">અહીંથી Restore કરશો તો સામગ્રી ફરી વેબસાઇટ પર ઉપલબ્ધ થશે.</p><div id="mgCmsTrashList" class="mg-cms-list">લોડ થઈ રહ્યું છે…</div></details></section><section class="panel mg-hero-admin" id="mgHeroSlideManager" hidden>
+<details class="mg-cms-items-fold"><summary>🗑️ કચરાપેટી — Delete થયેલું પાછું લાવો</summary><p class="muted">અહીંથી Restore કરશો તો સામગ્રી ફરી વેબસાઇટ પર ઉપલબ્ધ થશે.</p><div id="mgCmsTrashList" class="mg-cms-list">લોડ થઈ રહ્યું છે…</div></details></section><section class="panel" id="mgDemoSampleManager">
+<h2>🏠 ડેમો પ્રોપર્ટી મેનેજમેન્ટ</h2>
+<p class="muted">આ નમૂનાની પ્રોપર્ટી છે, ગ્રાહકની સાચી લિસ્ટિંગ નથી. અહીંથી કોઈ ડેમો કાર્ડ છુપાવો અથવા ફરી જાહેર કરો. સાચી ગ્રાહક લિસ્ટિંગને આ નિયંત્રણ સ્પર્શતું નથી.</p>
+<div id="mgDemoSampleList" class="mg-cms-list">ડેમો સેટિંગ્સ લોડ થઈ રહી છે…</div>
+<div id="mgDemoSampleStatus" class="status" role="status" aria-live="polite"></div>
+</section>
+<section class="panel mg-hero-admin" id="mgHeroSlideManager" hidden>
 <h2>🖼️ Home Page — મુખ્ય ફોટા / સ્લાઇડર કંટ્રોલ</h2>
 <p class="mg-hero-note">અહીંથી Home Page પર ફરતા મોટા ફોટા ઉમેરો, બદલો, છુપાવો અને ક્રમ બદલો. કોઈ કસ્ટમ ફોટો Publish ન હોય તો હાલના જૂના 7 ફોટા આપમેળે ચાલુ રહેશે. જૂના મૂળ ફોટા ડિલીટ થતા નથી.</p>
 <div class="mg-hero-row-actions"><button class="primary" id="mgHeroNew" type="button">＋ નવો ફોટો ઉમેરો</button></div>
@@ -288,8 +294,37 @@ onAuthStateChanged(auth,async user=>{
     $('login').classList.remove('hidden');$('dashboard').classList.add('hidden');return}
   document.documentElement.style.visibility='visible';
   $('login').classList.add('hidden');$('dashboard').classList.remove('hidden');
-  await loadListings();loadCityAdmin();loadSiteUrl();loadReports();loadMgAppContentSettings();startPendingWatch();registerPush();
+  await loadListings();loadCityAdmin();loadSiteUrl();loadReports();loadMgAppContentSettings();loadDemoSampleManager();startPendingWatch();registerPush();
 });
+
+const MG_DEMO_SAMPLES=[
+ ['sample-gandhinagar-3bhk','આધુનિક 3 BHK પરિવારનું ઘર'],['sample-ahmedabad-villa','પ્રીમિયમ 4 BHK વિલા'],['sample-kalol-2bhk','સુંદર 2 BHK ફ્લેટ'],['sample-gandhinagar-plot','રહેણાંક પ્લોટ — સારો લોકેશન'],['sample-ahmedabad-shop','મેઇન રોડ પર કોમર્શિયલ દુકાન'],['sample-gandhinagar-2bhk-sale','2 BHK તૈયાર ફ્લેટ'],['sample-sargasan-house-rent','3 BHK વિશાળ પરિવારનું મકાન'],['sample-ahmedabad-office','આધુનિક કોમર્શિયલ ઓફિસ'],['sample-kalol-commercial-plot','કોમર્શિયલ પ્લોટ'],['sample-vavol-shop-sale','રોડ ટચ દુકાન']
+];
+const MG_DEMO_CONFIG_REF=doc(db,'settings','demoShowcase');
+async function loadDemoSampleManager(){
+ const list=$('mgDemoSampleList');if(!list)return;
+ try{
+  const snap=await getDoc(MG_DEMO_CONFIG_REF),hidden=snap.exists()&&Array.isArray(snap.data().hiddenIds)?snap.data().hiddenIds:[];
+  list.replaceChildren();
+  MG_DEMO_SAMPLES.forEach(([id,title])=>{
+   const row=document.createElement('div');row.className='mg-cms-row';
+   const name=document.createElement('strong');name.textContent=title;
+   const state=document.createElement('span');state.textContent=hidden.includes(id)?'છુપાવેલી':'જાહેર';
+   const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent=hidden.includes(id)?'ફરી બતાવો':'છુપાવો';
+   btn.addEventListener('click',()=>saveDemoSampleVisibility(id,!hidden.includes(id)));
+   row.append(name,state,btn);list.append(row);
+  });
+ }catch(e){$('mgDemoSampleStatus').textContent='ડેમો સેટિંગ્સ લોડ ન થઈ. Firebase Rules તપાસો.';console.error(e)}
+}
+async function saveDemoSampleVisibility(id,hide){
+ const status=$('mgDemoSampleStatus'),buttons=$('mgDemoSampleList').querySelectorAll('button');buttons.forEach(b=>b.disabled=true);status.textContent='સેવ થઈ રહ્યું છે…';
+ try{
+  const snap=await getDoc(MG_DEMO_CONFIG_REF),hidden=snap.exists()&&Array.isArray(snap.data().hiddenIds)?snap.data().hiddenIds:[];
+  const next=hide?Array.from(new Set([...hidden,id])):hidden.filter(x=>x!==id);
+  await setDoc(MG_DEMO_CONFIG_REF,{hiddenIds:next,updatedAt:serverTimestamp(),updatedBy:auth.currentUser.uid},{merge:true});
+  status.textContent='ફેરફાર સેવ થયો. જાહેર વેબસાઇટ પર રિફ્રેશ પછી લાગુ પડશે.';await loadDemoSampleManager();
+ }catch(e){status.textContent='ફેરફાર સેવ ન થયો. Firebase Rules અને ઇન્ટરનેટ તપાસો.';console.error(e);buttons.forEach(b=>b.disabled=false)}
+}
 const MG_PUBLIC_CONFIG_REF=doc(db,'settings','publicAppConfig');
 async function loadMgAppContentSettings(){try{const snap=await getDoc(MG_PUBLIC_CONFIG_REF);if(!snap.exists())return;const x=snap.data();$('mgPlayUrl').value=x.playStoreUrl||'';$('mgAppleUrl').value=x.appStoreUrl||'';$('mgApkUrl').value=x.apkUrl||'';$('mgContentTemplate').value=x.template||'family';$('mgContentTitle').value=x.title||'';$('mgContentTitleHi').value=x.titleHi||'';$('mgContentTitleEn').value=x.titleEn||'';$('mgContentSubtitle').value=x.subtitle||'';$('mgContentSubtitleHi').value=x.subtitleHi||'';$('mgContentSubtitleEn').value=x.subtitleEn||'';$('mgContentImage').value=x.imageUrl||'';$('mgContentImage2').value=x.imageUrl2||'';$('mgContentEnabled').checked=!!x.enabled}catch(e){$('mgAppContentStatus').textContent='સેટિંગ્સ લોડ ન થઈ. Firebase Rules તપાસો.';console.error(e)}}
 $('mgSaveAppContent').addEventListener('click',async()=>{const status=$('mgAppContentStatus');const urls=['mgPlayUrl','mgAppleUrl','mgApkUrl','mgContentImage','mgContentImage2'].map(id=>$(id).value.trim());if(urls.some(v=>v&&!/^https:\/\//i.test(v))){status.textContent='બધી લિંક્સ https:// થી શરૂ થવી જોઈએ.';return}const btn=$('mgSaveAppContent');btn.disabled=true;status.textContent='સેવ થઈ રહ્યું છે…';try{await setDoc(MG_PUBLIC_CONFIG_REF,{playStoreUrl:urls[0],appStoreUrl:urls[1],apkUrl:urls[2],template:$('mgContentTemplate').value,title:$('mgContentTitle').value.trim(),subtitle:$('mgContentSubtitle').value.trim(),imageUrl:urls[3],imageUrl2:urls[4],titleHi:$('mgContentTitleHi').value.trim(),titleEn:$('mgContentTitleEn').value.trim(),subtitleHi:$('mgContentSubtitleHi').value.trim(),subtitleEn:$('mgContentSubtitleEn').value.trim(),enabled:$('mgContentEnabled').checked,updatedAt:serverTimestamp()},{merge:true});status.textContent='સેટિંગ્સ સફળતાપૂર્વક સેવ થઈ. લિંક્સ તૈયાર થાય ત્યારે અહીંથી ઉમેરશો.'}catch(e){status.textContent='સેવ ન થયું. ઇન્ટરનેટ અને Firebase Rules તપાસો.';console.error(e)}finally{btn.disabled=false}});
@@ -3227,6 +3262,20 @@ Object.assign(window.MG_I18N_DICTIONARY,{
 "જેમ કે કુડાસણ / સેક્ટર 21":{"hi":"जैसे कुडासण / सेक्टर 21","en":"e.g. Kudasan / Sector 21"}
 });
 
+
+/* Property Shorts rail labels. */
+Object.assign(window.MG_I18N_DICTIONARY,{
+  "મિલકતના વિડિયો અહીંથી જુઓ":{"hi":"यहाँ से प्रॉपर्टी के वीडियो देखें","en":"Watch property videos here"},
+  "આડા સ્વાઇપ કરો":{"hi":"आड़ा स्वाइप करें","en":"Swipe horizontally"}
+});
+
+
+/* Gallery preview and Shorts accessibility labels. */
+Object.assign(window.MG_I18N_DICTIONARY,{
+  "બે પ્રોપર્ટી ફોટા":{"hi":"दो प्रॉपर्टी फोटो","en":"Two property photos"},
+  "બધા ફોટા જુઓ":{"hi":"सभी फोटो देखें","en":"View all photos"},
+  "પ્રોપર્ટી વિડિયો":{"hi":"प्रॉपर्टी वीडियो","en":"Property videos"}
+});
 </script>
 <script data-mg-i18n-inline="engine">
 /* Supplemental complete UI translation layer. It only translates known interface phrases;
