@@ -10,7 +10,7 @@ assert.match(backend,/extraPhotos>0/);
 assert.match(backend,/openLb\(m,Number\.isInteger\(requested\)/);
 assert.match(swipe,/closest\(target, '\.mg-preview-pair'\)/);
 assert.match(home,/\.mg-slider \.mg-preview-pair/);
-assert.match(home,/\.mg-slider\[data-cur="0"\] \.mg-track/);
+assert.match(home,/\.mg-slider\.has-preview\[data-cur="0"\] \.mg-track/);
 assert.ok(pkg.scripts.test.includes('two-photo-gallery-check.mjs'));
 for(const [source,mirror] of [['index.html','www/index.html'],['admin.html','www/admin.html'],['privacy.html','www/privacy.html'],['download.html','www/download.html'],['assets/maru-ghar-backend.js','www/assets/maru-ghar-backend.js'],['assets/maru-ghar-swipe.js','www/assets/maru-ghar-swipe.js']]){
  if(fs.existsSync(mirror)) assert.equal(fs.readFileSync(source,'utf8'),fs.readFileSync(mirror,'utf8'),source+' mirror must match');
