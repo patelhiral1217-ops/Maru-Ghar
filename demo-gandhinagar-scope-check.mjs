@@ -22,3 +22,16 @@ assert.match(backend, /city:LAUNCH_CITY/,
 assert.match(backend, /currentCity=LAUNCH_CITY/,
   'manual city selection must not switch the launch app outside Gandhinagar');
 console.log('Gandhinagar-only live listing scope checks passed.');
+
+for (const path of ['./admin.html', './www/admin.html']) {
+  const admin = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.match(admin, /const DEFAULT_CITIES=\[\["ગાંધીનગર","Gandhinagar"\]\]/,
+    'admin city catalog defaults must remain Gandhinagar-only');
+  assert.match(admin, /customCities=snap\.docs\.map\(d=>\(\{id:d\.id,\.\.\.d\.data\(\)\}\)\)\.filter\(c=>c\.name==='ગાંધીનગર'\)/,
+    'admin city management must show only Gandhinagar while preserving historical city docs');
+  assert.match(admin, /if\(c!=='ગાંધીનગર'\)\{alert\('હાલ Maru Gharમાં માત્ર ગાંધીનગરની લિસ્ટિંગ મંજૂર છે\.'\);return\}/,
+    'admin must not move listings to another city');
+  assert.doesNotMatch(admin, /id="addCityBtn"/,
+    'admin UI must not offer adding another city during the Gandhinagar-only launch');
+}
+console.log('Gandhinagar-only admin scope checks passed.');
