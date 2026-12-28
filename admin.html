@@ -290,9 +290,14 @@ async function mgDestroyMedia(items){
  const list=(items||[]).filter(x=>x&&x.publicId).map(x=>({publicId:String(x.publicId),type:String(x.url||'').includes('/video/upload/')?'video':'image'}));
  if(!list.length)return {deleted:0,failed:0,skipped:false,pending:0};
  try{
-  const response=await httpsCallable(getFunctions(app),'deleteListingMedia')({items:list}),data=response?.data||{};
-  if(data.skipped||Number(data.failed)>0){mgQueuePendingMediaCleanup(list);return {...data,pending:list.length}}
-  return {...data,pending:0};
+  let deleted=0;
+  for(let offset=0;offset<list.length;offset+=50){
+   const batch=list.slice(offset,offset+50);
+   const response=await httpsCallable(getFunctions(app),'deleteListingMedia')({items:batch}),data=response?.data||{};
+   if(data.skipped||Number(data.failed)>0){mgQueuePendingMediaCleanup(list);return {...data,deleted,pending:list.length}}
+   deleted+=Number(data.deleted)||0;
+  }
+  return {deleted,failed:0,skipped:false,pending:0};
  }catch(e){mgQueuePendingMediaCleanup(list);console.error('Cloudinary cleanup queued for retry',e);return {deleted:0,failed:list.length,pending:list.length,error:e}}
 }
 async function mgRetryPendingMediaCleanup(){
