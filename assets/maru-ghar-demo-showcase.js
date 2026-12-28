@@ -15,6 +15,9 @@
  {id:'sample-vavol-shop-sale',title:'રોડ ટચ દુકાન',type:'દુકાન',purpose:'વેચાણ',city:'ગાંધીનગર',area:'વાવોલ',price:'₹42 લાખ',deposit:'લાગુ પડતું નથી',bhk:'NA',size:'430 ચો.ફૂટ',floor:'ગ્રાઉન્ડ ફ્લોર',furn:'અનફર્નિશ્ડ',parking:'ગ્રાહક પાર્કિંગ',facing:'રોડ ફેસિંગ',amenities:['ગ્રાઉન્ડ ફ્લોર','રોલિંગ શટર','પાણી','મેઇન રોડ'],desc:'વાવોલ વિસ્તારમાં દુકાનનું ડેમો ઉદાહરણ. આ વાસ્તવિક વેચાણ લિસ્ટિંગ નથી.',photos:['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&h=900&q=88','https://assets.architecturaldigest.in/photos/600843cfcce5700439e126cd/16:9/w_2560,c_limit/Ahmedabad-home-interior-design-home-decor-photos-1366x768.jpg','https://assets.architecturaldigest.in/photos/600843cfcce5700439e126cd/16:9/w_2560,c_limit/Ahmedabad-home-interior-design-home-decor-photos-1366x768.jpg']}
 
  ];
+ /* Current launch scope is Gandhinagar only; keep out-of-scope demo samples out of every public render. */
+ const DEMO_CITY_SCOPE='ગાંધીનગર';
+ for(let i=samples.length-1;i>=0;i--)if(String(samples[i].city||'').trim()!==DEMO_CITY_SCOPE)samples.splice(i,1);
  /* Local category photos: demo cards and the detail gallery load from assets/images, so the showcase works offline. */
  const LOCAL_PHOTOS={
   'ઘર':['assets/images/house.jpg','assets/images/bungalow.jpg','assets/images/house.jpg'],
