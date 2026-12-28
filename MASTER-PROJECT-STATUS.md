@@ -647,3 +647,68 @@ Master Admin checks (14/14); and Chromium swipe assertions for demo/live galleri
 **Completion rule:** do not mark Maru Ghar fully complete until the above live
 service and physical-device checks are completed. A passing CI run is not equivalent
 to a complete mobile/Firebase end-to-end acceptance test.
+
+---
+
+## 17. Current audit — 28 December 2026 (PR #103)
+
+This is the newest audit snapshot. It supersedes earlier branch/PR/build statements where they conflict.
+
+### Source and live deployment state
+
+- Working branch: `work/maru-gallery-two-photo-shorts-2026-12-28`.
+- Pull request: #103, open Draft, mergeable; **not merged**.
+- At audit time the branch was 40 commits ahead of `main`, 0 behind.
+- Latest live `main` commit observed: `ea70474ec01c1bd98999490348d8c3aeda61304a`.
+- Firebase Hosting deployment run `49813867986` completed successfully on 16 December 2026. It rebuilt `www/`, ran the full validation suite, deployed Hosting, Firestore security rules and Firestore indexes.
+- Cloud Functions deployment was **skipped** by that deployment. The workflow requires repository variable `DEPLOY_CLOUD_FUNCTIONS=true` and Cloudinary server credentials before it will deploy Functions.
+- The current PR's two-photo gallery, Shorts and Android/Windows workflow changes are **not live** until the owner approves merge and a deployment occurs.
+
+### Present in source and covered by automated checks
+
+| Feature | Source/test evidence | Verification level |
+|---|---|---|
+| Two side-by-side property photo previews; `+N Photos` entry into full gallery | `two-photo-gallery-check.mjs`; live + demo renderer markers | Static regression assertions |
+| Full gallery counter, next/previous, swipe integration | `swipe-check.mjs`, `two-photo-gallery-check.mjs` | Automated Chromium/Playwright |
+| Separate horizontal Shorts rail from approved listing videos | `shorts-feed-check.mjs`; video controls and property navigation markers | Static regression assertions |
+| Price ₹1,000–₹50 crore; square-metre and media filters | `discovery-check.mjs` | Static regression assertions |
+| Saved searches and comparison of up to 3 listings | `discovery-check.mjs` | Static regression assertions |
+| Recently viewed properties | `smoke-check.mjs` | Static regression assertions |
+| Customer registration/login/logout and owner-only listing view | `customer-auth-check.mjs`, Firestore rule checks | Static only; live account flow not tested |
+| Listing approval/review, private contact storage, media cleanup markers | Admin source + `smoke-check.mjs` | Static only; live admin workflow not tested |
+| Verification evidence/audit history | `verification-audit-check.mjs` | Static regression assertions |
+| Maps, WhatsApp and Indian phone normalization | `maps-whatsapp-check.mjs` | Local function/static tests |
+| Notifications and price-drop targeting | `notifications-audit-check.mjs`; scheduled GitHub worker | Static checks + scheduled worker runs; real device push not proven |
+| Admin reports, city/purpose/date filters, CSV/PDF markers | `smoke-check.mjs` | Static regression assertions |
+| Gujarati/Hindi/English translations | i18n structure, coverage and DOM checks | Automated tests |
+| Firestore security rules and deploy preflight | `final-firestore-rules-check.mjs`, `firebase-deploy-preflight.mjs` | Static only; last live rules deploy was 16 Dec |
+| Windows installer packaging | Windows workflow | GitHub Actions build passed; physical PC install not tested |
+
+### Important build correction
+
+The Android build log from run `52310891540` explicitly executed the **TEST debug-key fallback** because the GitHub Actions release-signing secrets were absent. Therefore the APK/AAB from that run are test-only and are not a permanent, upgrade-compatible Play Store release. Earlier wording that called those files Release-certificate-signed was incorrect.
+
+The Android workflow has now been changed to:
+- produce a clearly named test-only APK/AAB when release signing secrets are absent;
+- publish a release APK/AAB only when the configured release keystore, password and alias are present;
+- run an API 35 Android emulator install/launch smoke test;
+- never upload a debug-key artifact under a misleading release name.
+
+Required repository Actions secrets (set by the repository owner in GitHub Settings; never paste secret values into chat): `MARU_KEYSTORE_BASE64`, `MARU_KEYSTORE_PASSWORD`, `MARU_KEY_ALIAS`.
+
+### Remaining work — do not mark complete until all are checked
+
+1. **Android signing:** owner configures the three release signing secrets. Re-run the Android workflow and verify the APK certificate fingerprint matches the owner's permanent keystore; verify AAB signature too.
+2. **Android emulator:** latest workflow must finish; confirm install, launch and process check succeed on API 35.
+3. **Physical Android phone:** install the test/release build as appropriate; test sign-in, listing feed, two-photo cards, 14+ photo gallery, left/right photo swipe, vertical page scroll, Shorts playback, upload, contact and app resume.
+4. **Windows PC:** install the generated NSIS EXE, launch it, check login, property browsing, photo/video playback, add/edit/delete flows and uninstall/reinstall.
+5. **Live Firebase end-to-end:** with authorized test accounts, verify customer registration/login, owner listing submission, pending → admin approve/reject, private contact visibility, favourites, saved search, comparison, owner status and permanent deletion.
+6. **Live Cloudinary end-to-end:** confirm the configured image/video unsigned presets exist and have the intended size/type restrictions; upload real test photo/video; verify gallery/Shorts rendering; delete a listing and confirm its media is removed or any cleanup failure is reported.
+7. **Cloud Functions:** latest Hosting deploy skipped Functions. Verify deployed callable/trigger functions (especially account deletion and media cleanup) exist and work. Deploy only after confirming Firebase plan, secrets and the required owner approval.
+8. **Firebase Auth/notifications:** verify enabled sign-in providers and authorized domains; test FCM/VAPID and actual notification delivery on Android. Scheduled free-worker runs alone do not prove device push delivery.
+9. **Visual acceptance:** compare the live mobile/desktop screens with the owner's Housing.com reference screenshots while retaining MARU GHAR logo, green/gold palette and existing UI. Confirm images/video are not cropped in the main viewer; thumbnail crops are expected.
+10. **Release/deployment:** after owner approval only, merge PR #103, deploy Hosting/rules/indexes as required, re-check live site, and create a fresh source backup with checksum. No production merge/deploy has been done for PR #103.
+
+### Current CI state at this snapshot
+
+PR head at audit time: `884f5381b450166cc5321ebb6565a8fb03f1e711`. Quality, validation, Windows and Android workflows were running; their final conclusions must be checked before calling the head green.
