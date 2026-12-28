@@ -2481,3 +2481,10 @@ Object.assign(window.MG_I18N_DICTIONARY,{
 "વિસ્તાર ઉમેરો":{"hi":"क्षेत्र जोड़ें","en":"Add Area"},
 "જેમ કે કુડાસણ / સેક્ટર 21":{"hi":"जैसे कुडासण / सेक्टर 21","en":"e.g. Kudasan / Sector 21"}
 });
+
+
+/* Property Shorts rail labels. */
+Object.assign(window.MG_I18N_DICTIONARY,{
+  "મિલકતના વિડિયો અહીંથી જુઓ":{"hi":"यहाँ से प्रॉपर्टी के वीडियो देखें","en":"Watch property videos here"},
+  "આડા સ્વાઇપ કરો":{"hi":"आड़ा स्वाइप करें","en":"Swipe horizontally"}
+});
