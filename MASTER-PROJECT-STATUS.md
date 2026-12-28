@@ -815,3 +815,13 @@ No requirement in this section is considered complete merely because a source ma
 - Added `demo-gandhinagar-scope-check.mjs` to the full `npm test` suite to guard this boundary.
 - This only affects built-in demo cards. It does not delete, rewrite, or migrate customer listings in Firestore.
 - New source head: `31510325781f6f6dff76f68e6f690b665d9beb1c`. Re-run and verify all PR CI workflows for this exact head before merge.
+
+
+## 23. Enforce Gandhinagar-only live app scope — 28 December 2026
+
+- The audit went beyond demo cards and found that the live city selector and Firestore query could still expose cities supplied by the admin-managed city catalog.
+- The launch city is now a single constant, Gandhinagar. The public city selector and property-submission city field are restricted to it; city catalog entries outside Gandhinagar are ignored by the public selector.
+- Every live approved-listing query now includes a Gandhinagar city constraint. A city-change request cannot switch the app to another city.
+- Added assertions for the demo renderer, city catalog, selector guard, Firestore query and new listing submission to `demo-gandhinagar-scope-check.mjs`, included in `npm test`.
+- Existing Firestore records are not deleted or rewritten. Non-Gandhinagar records are simply outside the current launch view; future geographic expansion can be done deliberately later.
+- New source head: `76d84d2ca0f01ddc9f6b1ea3ca8aaae9650d6d7d`. Full CI must pass on the latest PR head before merge.
