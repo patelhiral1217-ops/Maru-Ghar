@@ -2503,10 +2503,3 @@ Object.assign(window.MG_I18N_DICTIONARY,{
   "આ નમૂનાની પ્રોપર્ટી છે, ગ્રાહકની સાચી લિસ્ટિંગ નથી. અહીંથી કોઈ ડેમો કાર્ડ છુપાવો અથવા ફરી જાહેર કરો. સાચી ગ્રાહક લિસ્ટિંગને આ નિયંત્રણ સ્પર્શતું નથી.":{"hi":"यह नमूना प्रॉपर्टी है, ग्राहक की असली लिस्टिंग नहीं। यहाँ से डेमो कार्ड छिपाएँ या फिर से दिखाएँ। यह नियंत्रण ग्राहक की असली लिस्टिंग को प्रभावित नहीं करता।","en":"These are sample properties, not real customer listings. Hide or show demo cards here. This control does not affect real customer listings."},
   "ડેમો સેટિંગ્સ લોડ થઈ રહી છે…":{"hi":"डेमो सेटिंग्स लोड हो रही हैं…","en":"Loading demo settings…"}
 });
-
-
-/* Gandhinagar-only launch scope labels in Admin. */
-Object.assign(window.MG_I18N_DICTIONARY,{
-  "શહેર અને વિસ્તારો":{"hi":"शहर और क्षेत्र","en":"City and Areas"},
-  "હાલની શરૂઆત માત્ર ગાંધીનગરથી છે. અન્ય શહેરોના જૂના રેકોર્ડ સુરક્ષિત રહેશે, પરંતુ હાલની વેબસાઇટ અને APKમાં શહેર તરીકે બતાવવામાં નહીં આવે. ગાંધીનગરના વિસ્તારો અહીંથી ઉમેરો અથવા સુધારો.":{"hi":"फिलहाल शुरुआत केवल गांधीनगर से है। अन्य शहरों के पुराने रिकॉर्ड सुरक्षित रहेंगे, लेकिन अभी वेबसाइट और APK में शहर के रूप में नहीं दिखाए जाएँगे। यहाँ से गांधीनगर के क्षेत्र जोड़ें या बदलें।","en":"The launch currently covers Gandhinagar only. Existing records for other cities will be preserved but won't be shown as cities on the website or APK. Add or update Gandhinagar areas here."}
-});
