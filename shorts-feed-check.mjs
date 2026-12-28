@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const backend=fs.readFileSync('assets/maru-ghar-backend.js','utf8');
+const home=fs.readFileSync('index.html','utf8');
+const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
+assert.match(backend,/function renderShortVideos\(items\)/);
+assert.match(backend,/Array\.isArray\(p\.videos\)/);
+assert.match(backend,/preload="metadata" muted/);
+assert.match(backend,/mgShortsTrack/);
+assert.match(backend,/scrollIntoView\(\{behavior:'smooth',block:'center'\}\)/);
+assert.match(home,/id="mgShortsSection"/);
+assert.match(home,/id="mgShortsTrack"/);
+assert.match(home,/\.mg-shorts-track\{display:grid;grid-auto-flow:column/);
+assert.match(home,/scroll-snap-type:x mandatory/);
+assert.ok(pkg.scripts.test.includes('shorts-feed-check.mjs'));
+console.log('PASS approved-listing Shorts rail, horizontal snap, muted video controls and listing navigation checks');
