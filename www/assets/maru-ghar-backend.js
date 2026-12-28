@@ -162,7 +162,7 @@ function sliderHtml(p,media){
   const photoTotal=media.filter(m=>m.t==='img').length;
   const extraPhotos=Math.max(0,photoTotal-2);
   const pair=previews.length===2?`<div class="mg-preview-pair" aria-label="બે પ્રોપર્ટી ફોટા">${previews.map(x=>`<button type="button" class="mg-preview-tile" data-mg-open="1" data-mg-index="${x.i}" aria-label="પ્રોપર્ટી ફોટો ${x.i+1}" style="background-image:url('${esc(x.m.s||x.m.url)}')"></button>`).join('')}<button type="button" class="mg-preview-more" data-mg-open="1" data-mg-index="0" aria-label="બધા ફોટા જુઓ">${extraPhotos>0?`+${extraPhotos} Photos`:'બધા ફોટા જુઓ'}</button></div>`:'';
-  return `<div class="photo mg-slider" data-direction="${direction}" data-n="${media.length}" data-cur="0">${pair}<div class="mg-track">${media.map((m,i)=>slideHtml(m,i,alt)).join('')}</div>${pill}${controls}</div>`;
+  return `<div class="photo mg-slider${pair?' has-preview':''}" data-direction="${direction}" data-n="${media.length}" data-cur="0">${pair}<div class="mg-track">${media.map((m,i)=>slideHtml(m,i,alt)).join('')}</div>${pill}${controls}</div>`;
 }
 const sliderData=new WeakMap();
 function goTo(sl,idx,gestureAxis){
