@@ -46,34 +46,84 @@ jobs:
           test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
       - name: Build release APK (unsigned)
         run: cd android && chmod +x gradlew && ./gradlew assembleRelease bundleRelease --no-daemon
-      - name: Sign APK (debug key if secrets missing)
+      - name: Sign APK and AAB (release key or clearly labelled test key)
+        id: sign
         env:
           KS_B64: ${{ secrets.MARU_KEYSTORE_BASE64 }}
           KS_PASS: ${{ secrets.MARU_KEYSTORE_PASSWORD }}
           KS_ALIAS: ${{ secrets.MARU_KEY_ALIAS }}
         run: |
-          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          IN=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
-          $BT/zipalign -f -p 4 "$IN" aligned.apk
-          if [ -n "$KS_B64" ]; then
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          IN=$(find android/app/build/outputs/apk/release -name '*.apk' -type f | head -1)
+          test -n "$IN"
+          "$BT/zipalign" -f -p 4 "$IN" aligned.apk
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KS_ALIAS" ]; then
             echo "$KS_B64" | base64 -d > release.jks
-            SIGN_KEY=release.jks
-            SIGN_ALIAS="$KS_ALIAS"
-            SIGN_PASS="$KS_PASS"
-            $BT/apksigner sign --ks "$SIGN_KEY" --ks-key-alias "$SIGN_ALIAS" --ks-pass pass:"$SIGN_PASS" --key-pass pass:"$SIGN_PASS" --out Maru-Ghar-release.apk aligned.apk
+            "$BT/apksigner" sign --ks release.jks --ks-key-alias "$KS_ALIAS" --ks-pass pass:"$KS_PASS" --key-pass pass:"$KS_PASS" --out Maru-Ghar-release.apk aligned.apk
+            "$BT/apksigner" verify --verbose --print-certs Maru-Ghar-release.apk
+            jarsigner -keystore release.jks -storepass "$KS_PASS" -keypass "$KS_PASS" -signedjar Maru-Ghar-release.aab android/app/build/outputs/bundle/release/app-release.aab "$KS_ALIAS"
+            jarsigner -verify -verbose -certs Maru-Ghar-release.aab
+            sha256sum Maru-Ghar-release.apk Maru-Ghar-release.aab | tee checksum-release.txt
+            echo "release_ready=true" >> "$GITHUB_OUTPUT"
+            echo "APK_TO_INSTALL=Maru-Ghar-release.apk" >> "$GITHUB_ENV"
           else
-            echo "No signing secrets: building TEST debug-signed APK and AAB"
-            keytool -genkeypair -keystore debug.jks -storepass android -keypass android -alias dbg -dname "CN=Test" -keyalg RSA -keysize 2048 -validity 3650
-            SIGN_KEY=debug.jks
-            SIGN_ALIAS=dbg
-            SIGN_PASS=android
-            $BT/apksigner sign --ks "$SIGN_KEY" --ks-key-alias "$SIGN_ALIAS" --ks-pass pass:"$SIGN_PASS" --key-pass pass:"$SIGN_PASS" --out Maru-Ghar-TEST.apk aligned.apk
+            echo "::warning::Release keystore secrets are missing. Creating TEST-only APK/AAB; these are not Play Store or upgrade-compatible release files."
+            keytool -genkeypair -keystore test-debug.jks -storepass android -keypass android -alias test -dname "CN=Maru Ghar TEST ONLY" -keyalg RSA -keysize 2048 -validity 3650
+            "$BT/apksigner" sign --ks test-debug.jks --ks-key-alias test --ks-pass pass:android --key-pass pass:android --out Maru-Ghar-TEST.apk aligned.apk
+            "$BT/apksigner" verify --verbose --print-certs Maru-Ghar-TEST.apk
+            jarsigner -keystore test-debug.jks -storepass android -keypass android -signedjar Maru-Ghar-TEST.aab android/app/build/outputs/bundle/release/app-release.aab test
+            jarsigner -verify -verbose -certs Maru-Ghar-TEST.aab
+            sha256sum Maru-Ghar-TEST.apk Maru-Ghar-TEST.aab | tee checksum-test.txt
+            echo "release_ready=false" >> "$GITHUB_OUTPUT"
+            echo "APK_TO_INSTALL=Maru-Ghar-TEST.apk" >> "$GITHUB_ENV"
           fi
-          $BT/apksigner verify --print-certs Maru-Ghar-*.apk
-          cp "$(ls Maru-Ghar-*.apk | head -1)" Maru-Ghar.apk
-          jarsigner -keystore "$SIGN_KEY" -storepass "$SIGN_PASS" -keypass "$SIGN_PASS" -signedjar Maru-Ghar.aab android/app/build/outputs/bundle/release/app-release.aab "$SIGN_ALIAS"
-          jarsigner -verify -verbose -certs Maru-Ghar.aab
-          sha256sum Maru-Ghar.apk Maru-Ghar.aab | tee checksum.txt
+      - name: Install and launch APK in Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install -r "$APK_TO_INSTALL"
+            adb shell monkey -p in.marughar.gandhinagar 1
+            sleep 12
+            adb shell pidof in.marughar.gandhinagar
+      - name: Publish Release APK/AAB to GitHub Release
+        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && steps.sign.outputs.release_ready == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Maru Ghar latest signed release
+          prerelease: true
+          overwrite_files: true
+          files: |
+            Maru-Ghar-release.apk
+            Maru-Ghar-release.aab
+            checksum-release.txt
+          body: |
+            Signed Maru Ghar Android release. The signing certificate is the configured owner release keystore.
+      - name: Upload signed release APK/AAB
+        if: steps.sign.outputs.release_ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: maru-ghar-android-release
+          path: |
+            Maru-Ghar-release.apk
+            Maru-Ghar-release.aab
+            checksum-release.txt
+          if-no-files-found: error
+      - name: Upload clearly labelled test APK/AAB
+        if: steps.sign.outputs.release_ready != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: maru-ghar-android-test-only
+          path: |
+            Maru-Ghar-TEST.apk
+            Maru-Ghar-TEST.aab
+            checksum-test.txt
+          if-no-files-found: error
       - name: Install and launch signed APK in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
