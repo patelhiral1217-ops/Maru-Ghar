@@ -42,6 +42,16 @@
   function surfaceFor(target) {
     if (!target || target.nodeType !== 1) return null;
     if (closest(target, 'video')) return null; // a video keeps its own controls
+    var previewPair = closest(target, '.mg-preview-pair');
+    if (previewPair) {
+      var previewSlider = closest(previewPair, '.mg-slider');
+      if (previewSlider) return {
+        host: previewSlider,
+        kind: 'live',
+        el: previewPair,
+        dir: previewSlider.getAttribute('data-direction') || 'both'
+      };
+    }
     var track = closest(target, '.mg-track');
     if (track) {
       var slider = closest(track, '.mg-slider');
@@ -74,17 +84,17 @@
      main's both-axis navigation. */
   function axesFor(surface) {
     if (surface.kind === 'lightbox') return { h: true, v: false };
-    if (surface.kind === 'live') {
-      if (surface.dir === 'vertical') return { h: false, v: true };
-      if (surface.dir === 'horizontal') return { h: true, v: false };
-      return { h: true, v: true };
+    if (surface.kind === 'live' || surface.kind === 'demo') {
+      /* Photos change only on a clear left/right gesture; vertical movement always scrolls the page. */
+      return { h: true, v: false };
     }
-    return { h: true, v: true };
+    return { h: true, v: false };
   }
 
   /* Reuse the existing controls so counters and media state stay in sync. */
-  function step(surface, dir) {
+  function step(surface, dir, axis) {
     if (surface.kind === 'live') {
+      if (axis === 2) { surface.host.dispatchEvent(new CustomEvent('mg-swipe', { bubbles: true, detail: { direction: dir, axis: 'vertical' } })); return; }
       var btn = surface.host.querySelector('[data-mg-step="' + dir + '"]');
       if (btn) btn.click();
       return;
@@ -161,13 +171,16 @@
     if (!active || (e && e.pointerId !== active.id)) return;
     var a = active;
     active = null;
-    if (cancelled || (a.axis !== 1 && a.axis !== 2)) return;
+    /* Some Android WebViews send pointercancel even after a clear horizontal drag.
+       Keep that already-classified horizontal swipe; vertical cancellation remains
+       native page scrolling and must never change the demo photo. */
+    if ((cancelled && a.axis !== 1 && a.axis !== 2) || (a.axis !== 1 && a.axis !== 2)) return;
     var delta = a.axis === 1 ? a.x - a.x0 : a.y - a.y0;
     var dt = Math.max(1, Date.now() - a.t0);
     var box = a.surface.el.getBoundingClientRect();
     var span = (a.axis === 1 ? box.width : box.height) || 1;
     if (!committed(delta, dt, span)) return;
-    step(a.surface, delta < 0 ? 1 : -1); // advance first, so the button click is not swallowed
+    step(a.surface, delta < 0 ? 1 : -1, 1); // advance first, so the button click is not swallowed
     suppress = { el: a.surface.host, until: Date.now() + CLICK_GUARD_MS };
   }
 
