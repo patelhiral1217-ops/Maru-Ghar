@@ -796,3 +796,13 @@ No requirement in this section is considered complete merely because a source ma
 - Grouped the listing wizard into five meaningful sections without deleting optional fields or changing required-field rules.
 - First CI attempt correctly caught an outdated `i18n-check.mjs` assertion that expected each field to be a separate wizard step. Updated the regression assertion to validate the five new groups instead.
 - New head: `035980b7a24757d86fc05aa6babf93a74bfd0819`. Quality, validation, Windows and Android workflows have been queued for this exact head. Do not treat the form change as verified until these runs finish successfully.
+
+## 21. Demo listing controls + latest cache refresh — 28 December 2026
+
+- Added a dedicated Admin Panel section, visible only after the existing hard-coded ADMIN_UID authentication check, to hide or restore each of the 10 built-in demo samples.
+- Visibility is stored in `settings/demoShowcase.hiddenIds`. Existing Firestore rules already permit writes to `settings/*` only for the configured admin UID; public visitors can read the setting. No customer property records are changed or deleted.
+- Added smoke regression assertions for the Admin controls and for the public demo renderer consuming the shared hidden-ID setting.
+- Synced `www/admin.html` with `admin.html` so the packaged web build includes the control.
+- The latest backend change also removes the cached-listing early return: it paints cached cards immediately and then fetches fresh Firestore results, preventing stale cache from blocking newly approved listings. Added `listing-cache-refresh-check.mjs` to the npm test suite.
+- Latest source head at this audit: `9eda3ae143f022e892b3e42375dd61320314add7`. Android push build is queued; run full PR checks and confirm smoke tests before treating these changes as verified.
+- Demo hide/restore changes only public display state; it does not erase hard-coded sample data or affect actual customer listings. This is intentional and reversible.
