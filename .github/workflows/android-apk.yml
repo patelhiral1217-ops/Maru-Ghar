@@ -74,6 +74,18 @@ jobs:
           jarsigner -keystore "$SIGN_KEY" -storepass "$SIGN_PASS" -keypass "$SIGN_PASS" -signedjar Maru-Ghar.aab android/app/build/outputs/bundle/release/app-release.aab "$SIGN_ALIAS"
           jarsigner -verify -verbose -certs Maru-Ghar.aab
           sha256sum Maru-Ghar.apk Maru-Ghar.aab | tee checksum.txt
+      - name: Install and launch signed APK in Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install -r Maru-Ghar.apk
+            adb shell monkey -p in.marughar.gandhinagar 1
+            sleep 12
+            adb shell pidof in.marughar.gandhinagar
       - name: Publish APK as a GitHub release asset (works with Firebase Spark plan)
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
