@@ -50,3 +50,20 @@ assert.match(rules, /request\.resource\.data\.name == 'ગાંધીનગર'
 assert.match(rules, /allow delete: if false;/,
   'historic city documents must not be deleted during launch');
 console.log('Gandhinagar-only Firestore security checks passed.');
+
+const homeHtml = fs.readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+assert.match(homeHtml, /<meta name="description" content="મારું ઘર — ગાંધીનગરમાં/,
+  'website metadata must describe Gandhinagar-only coverage');
+assert.match(homeHtml, /<p>ગાંધીનગરમાં ઘર, ફ્લેટ, દુકાન, પ્લોટ, ઓફિસ અને પી\.જી\. સરળતાથી શોધો\.<\/p>/,
+  'homepage hero must not advertise all-Gujarat coverage');
+assert.doesNotMatch(homeHtml, /<option value="અમદાવાદ">/,
+  'hidden city selector must not retain Ahmedabad as a launch choice');
+for (const path of ['./assets/maru-ghar-i18n.js', './assets/maru-ghar-i18n-complete.js']) {
+  const language = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.doesNotMatch(language, /Across Gujarat|All Gujarat|આખું ગુજરાત|આખા ગુજરાતમાં|ગાંધીનગર સહિત આખા ગુજરાતમાં/,
+    'language dictionaries must not advertise all-Gujarat launch coverage');
+}
+const completeLanguage = fs.readFileSync(new URL('./assets/maru-ghar-i18n-complete.js', import.meta.url), 'utf8');
+assert.match(completeLanguage, /const cityPairs=\[\['ગાંધીનગર','गांधीनगर','Gandhinagar'\]\];/,
+  'city translation map must expose only Gandhinagar during launch');
+console.log('Gandhinagar-only website copy and language checks passed.');
