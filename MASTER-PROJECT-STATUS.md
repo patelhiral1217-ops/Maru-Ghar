@@ -825,3 +825,7 @@ No requirement in this section is considered complete merely because a source ma
 - Added assertions for the demo renderer, city catalog, selector guard, Firestore query and new listing submission to `demo-gandhinagar-scope-check.mjs`, included in `npm test`.
 - Existing Firestore records are not deleted or rewritten. Non-Gandhinagar records are simply outside the current launch view; future geographic expansion can be done deliberately later.
 - New source head: `76d84d2ca0f01ddc9f6b1ea3ca8aaae9650d6d7d`. Full CI must pass on the latest PR head before merge.
+
+
+- Admin-side scope was also tightened: the city management panel now exposes only Gandhinagar and its areas; the add-city control is removed; city-change edits reject non-Gandhinagar values. Both `admin.html` and `www/admin.html` were updated. Existing out-of-scope city documents and historical listings remain untouched.
+- Extended `demo-gandhinagar-scope-check.mjs` to check both Admin copies and prevent scope drift.
