@@ -233,8 +233,35 @@ if(grid){
 
 function mgIsListingExpired(p){const v=String(p.expiresOn||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const now=new Date();const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');return v<today;}
 
+function renderShortVideos(items) {
+  const section=document.getElementById('mgShortsSection');
+  const track=document.getElementById('mgShortsTrack');
+  if(!section||!track)return;
+  for(const p of items){
+    if(!p||p.closed||mgIsListingExpired(p))continue;
+    const videos=(Array.isArray(p.videos)?p.videos:[]).filter(v=>v&&isHttps(v.url));
+    for(const v of videos){
+      const key=String(p.id||'')+'|'+String(v.url);
+      if(Array.from(track.children).some(card=>card.dataset.key===key))continue;
+      const card=document.createElement('article');
+      card.className='mg-short-card';
+      card.dataset.key=key;
+      card.dataset.propertyId=p.id||'';
+      card.innerHTML=`<div class="mg-short-media"><video src="${esc(v.url)}" poster="${esc(posterOf(v.url))}" controls playsinline preload="metadata" muted aria-label="${esc(p.title||'પ્રોપર્ટી')} વિડિયો"></video></div><div class="mg-short-copy"><strong>${esc(p.title||'પ્રોપર્ટી વિડિયો')}</strong><span>📍 ${esc(p.city||'ગાંધીનગર')} · ${esc(p.location||'')}</span><button type="button" class="mg-short-open">પ્રોપર્ટી જુઓ</button></div>`;
+      const open=card.querySelector('.mg-short-open');
+      if(open)open.addEventListener('click',()=>{
+        const target=Array.from(grid.querySelectorAll('.property')).find(el=>el.dataset.id===String(p.id||''));
+        if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('mg-short-target');setTimeout(()=>target.classList.remove('mg-short-target'),1800);}
+      });
+      track.appendChild(card);
+    }
+  }
+  section.hidden=track.children.length===0;
+}
+
 function renderLiveProperties(items) {
   if (!grid) return;
+  renderShortVideos(items);
   // Only live approved items are rendered in configured mode; demo sample cards are removed.
   if (!items.length && !lastListingDoc) { grid.innerHTML=currentCity==='all'?'<div class="empty">હાલ મંજૂર થયેલી પ્રોપર્ટી ઉપલબ્ધ નથી. માલિકની લિસ્ટિંગ એડમિન મંજૂરી પછી અહીં દેખાશે.</div>':'<div class="empty">આ શહેરમાં હાલ મંજૂર પ્રોપર્ટી ઉપલબ્ધ નથી. બીજું શહેર કે "આખું ગુજરાત" પસંદ કરો.</div>'; }
   for (const p of items) {
@@ -263,7 +290,7 @@ async function loadApproved(reset=false) {
   loadingMore=true;
   const more=document.getElementById('loadMoreListings'); if(more){more.disabled=true;more.textContent='લોડ થઈ રહ્યું છે…';}
   try {
-    if(reset){lastListingDoc=null;lastCursorMs=null;hasMoreListings=true;grid?.replaceChildren();
+    if(reset){lastListingDoc=null;lastCursorMs=null;hasMoreListings=true;grid?.replaceChildren();document.getElementById('mgShortsTrack')?.replaceChildren();const shortsSection=document.getElementById('mgShortsSection');if(shortsSection)shortsSection.hidden=true;
       const c=readCache(); if(c){lastCursorMs=c.lastMs||null;hasMoreListings=!!c.hasMore;renderLiveProperties(c.items);return;}}
     const pageLimit=PAGE_SIZE;
     const constraints=[where('status','==','approved'),...(currentCity!=='all'?[where('city','==',currentCity)]:[]),orderBy('createdAt','desc'),limit(pageLimit)];
