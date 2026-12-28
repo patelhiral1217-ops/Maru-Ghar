@@ -1,6 +1,14 @@
 name: Build Maru Ghar Windows EXE
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'icon.ico'
+      - '.github/workflows/windows-exe.yml'
   push:
     branches: [main]
     paths:
