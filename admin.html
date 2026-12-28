@@ -506,7 +506,7 @@ if(action==='editexpiry'){
 if(action==='editcity'||action==='editmap'){
   const p=allListings.find(x=>x.id===id);if(!p)return;
   try{
-    if(action==='editcity'){const v=prompt('શહેરનું નામ (જેમ કે ગાંધીનગર):',p.city||'ગાંધીનગર');if(v===null)return;const c=v.trim();if(c.length<2){alert('શહેરનું નામ લખો.');return}await updateDoc(doc(db,'listings',id),{city:c})}
+    if(action==='editcity'){const v=prompt('હાલની શરૂઆત માત્ર ગાંધીનગર છે. શહેરનું નામ ગાંધીનગર જ રાખો:',p.city||'ગાંધીનગર');if(v===null)return;const c=v.trim();if(c!=='ગાંધીનગર'){alert('હાલ Maru Gharમાં માત્ર ગાંધીનગરની લિસ્ટિંગ મંજૂર છે.');return}await updateDoc(doc(db,'listings',id),{city:'ગાંધીનગર'})}
     else{const v=prompt('Google Maps લિંક (https:// થી શરૂ થતી). ખાલી મૂકો તો લિંક કાઢી નંખાશે:',p.mapLink||'');if(v===null)return;const m=v.trim();if(m&&!mgIsTrustedMapsUrl(m)){alert('માત્ર Google Maps ની માન્ય HTTPS લિંક સ્વીકારાય છે (google.com/maps, maps.app.goo.gl અથવા goo.gl/maps).');return}await updateDoc(doc(db,'listings',id),{mapLink:m})}
     await loadListings();
   }catch(e){$('dashStatus').textContent='ફેરફાર નિષ્ફળ: '+(e.code||e.message)+' (નવા Rules Publish કર્યા?)';console.error(e)}
@@ -702,13 +702,7 @@ async function loadCityAdmin(){
       customCities.forEach(c=>{
         const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px;margin:6px 0;border:1px solid #ffffff25;border-radius:10px';
         const label=document.createElement('b');label.textContent=c.name+(c.nameEn?' · '+c.nameEn:'');
-        const remove=document.createElement('button');remove.type='button';remove.className='reject';remove.textContent='શહેર કાઢો';
-        remove.addEventListener('click',async()=>{
-          if(!confirm(c.name+' શહેર કાઢી નાખવું છે? તેની જૂની લિસ્ટિંગ ડિલીટ નહીં થાય.'))return;
-          try{await deleteDoc(doc(db,'cities',c.id));$('cityStatus').textContent=c.name+' શહેર યાદીમાંથી કાઢી નાખ્યું.';await loadCityAdmin();}
-          catch(e){$('cityStatus').textContent='શહેર કાઢી શકાયું નથી: '+(e.code||e.message);}
-        });
-        row.append(label,remove);cityList.append(row);
+        row.append(label);cityList.append(row);
       });
     }
     const areaCity=$('cityAreaCity');
