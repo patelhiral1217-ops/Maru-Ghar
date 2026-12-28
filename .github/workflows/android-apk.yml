@@ -1,6 +1,8 @@
 name: Build Maru Ghar Android APK
 on:
   workflow_dispatch:
+  pull_request:
+    branches: ['main']
   push:
     branches: ['main']
     tags: ['v*']
@@ -65,6 +67,7 @@ jobs:
           cp "$(ls Maru-Ghar-*.apk | head -1)" Maru-Ghar.apk
           sha256sum Maru-Ghar.apk | tee checksum.txt
       - name: Publish APK as a GitHub release asset (works with Firebase Spark plan)
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-latest
@@ -76,7 +79,7 @@ jobs:
             checksum.txt
           body: |
             Automatically built Maru Ghar APK.
-            This is a TEST build until a permanent release signing keystore is configured.
+            Pull request builds are test artifacts only. Main/tag release builds are published only outside pull requests.
       - uses: actions/upload-artifact@v4
         with:
           name: maru-ghar-apk
