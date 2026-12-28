@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'desktop/**'
+      - 'www/**'
       - 'assets/**'
       - 'scripts/**'
       - 'index.html'
@@ -21,6 +22,7 @@ on:
     branches: [main, work/maru-gallery-two-photo-shorts-2026-12-28]
     paths:
       - 'desktop/**'
+      - 'www/**'
       - 'assets/**'
       - 'scripts/**'
       - 'index.html'
