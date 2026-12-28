@@ -42,6 +42,16 @@
   function surfaceFor(target) {
     if (!target || target.nodeType !== 1) return null;
     if (closest(target, 'video')) return null; // a video keeps its own controls
+    var previewPair = closest(target, '.mg-preview-pair');
+    if (previewPair) {
+      var previewSlider = closest(previewPair, '.mg-slider');
+      if (previewSlider) return {
+        host: previewSlider,
+        kind: 'live',
+        el: previewPair,
+        dir: previewSlider.getAttribute('data-direction') || 'both'
+      };
+    }
     var track = closest(target, '.mg-track');
     if (track) {
       var slider = closest(track, '.mg-slider');
