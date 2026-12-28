@@ -779,3 +779,14 @@ C. Device, release and launch
 19. Owner approval before merging PR #103; then deploy Hosting/rules/indexes/functions as separately approved, test production, and create verified source backup/checksum.
 
 No requirement in this section is considered complete merely because a source marker or static test exists. Record evidence level (static, automated browser, emulator, physical device, live service) separately.
+
+## 19. Follow-up audit — 28 December 2026
+
+- Latest isolated branch head: `0b54073fd2526f5083e9e6c8477f608b77ce8473`.
+- Latest PR #103 remains Draft, open and not merged. Production Hosting/data are not changed by this PR.
+- On the preceding head `4cc534d438afe238df961f09fbea0529f4547ccf`, Quality Checks, Validate Changes and Windows EXE build passed. Android APK/AAB compilation and signing step passed, but API 35 emulator install/launch was still running at the time of the check.
+- A Windows installer artifact was generated (about 114 MB); it has not been installed on a physical Windows PC.
+- The latest form wizard was reduced from 23 single-field steps to five grouped sections: contact, location/type, price/features, description/offers, consent/media. No form fields or validation requirements were removed or changed. New CI runs are queued/running for this update.
+- **Demo deletion issue remains open:** the showcase uses built-in hard-coded sample cards and reads `settings/demoShowcase.hiddenIds`, but the admin UI currently has no management control for those IDs. Deleting a Firestore listing cannot delete a built-in sample card. Add a clear admin-only hide/restore control for demo samples and verify public refresh; do not delete real listings.
+- **Important visual issue to verify:** demo showcase CSS and full-page detail styles contain different `object-fit` declarations; the main media viewer must remain `contain` while small card thumbnails may use crop. Validate on phone/desktop.
+- Remaining live and device checks remain as listed in sections 17–18. Do not claim complete from static source markers alone.
