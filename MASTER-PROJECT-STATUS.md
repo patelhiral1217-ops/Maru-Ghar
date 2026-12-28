@@ -712,3 +712,70 @@ Required repository Actions secrets (set by the repository owner in GitHub Setti
 ### Current CI state at this snapshot
 
 PR head at audit time: `884f5381b450166cc5321ebb6565a8fb03f1e711`. Quality, validation, Windows and Android workflows were running; their final conclusions must be checked before calling the head green.
+
+## 18. Recovered requirements and follow-up work — 28 December 2026
+
+The user's earlier conversations were searched again. These are binding requirements in addition to section 17:
+
+### Preserve and launch requirements
+- Keep MARU GHAR's current logo/symbol, green/gold palette, layout and existing behavior. Do not redesign the established app while adding improvements.
+- Customer-first launch: website + Android app for customers to browse, search, view full property media, submit property listings, and contact owners. Play Store release can come later.
+- Keep Android and Windows/PC support; the admin dashboard must not be exposed to ordinary users on their phones.
+- The public app's admin entry remains discreet; a signed-in account must match the fixed authorized admin UID. Firestore rules must independently enforce the same authorization.
+
+### Property browsing / media
+- Two photos visible side-by-side on each listing card, with all additional photos reachable from the gallery.
+- Full-resolution/whole-frame property photos and videos (no unintended crop in the main viewer); photo count and full gallery controls.
+- Swipe media left/right and scroll the property feed up/down; support touch on phones and drag/mouse on PC.
+- Separate horizontal Shorts/video discovery section using only videos from approved live property listings; playback controls and navigation to the originating listing.
+- Keep property feed fast when there are many listings; pagination and responsive card rendering.
+
+### Listing form / listing operations
+- Keep genuinely required details required (owner name, phone, location, city, property type, purpose and consent); optional details must not block submission.
+- Reduce form fatigue: group into short guided steps, remove only redundant/unnecessary fields while retaining useful optional property details and photo/video uploads.
+- User specifically reported the old add form was long and moved down too much; test the form on a narrow phone viewport.
+- Property creation should appear promptly after successful admin approval; no unexplained multi-minute stale results.
+- Admin must be able to permanently delete a listing; deletion must also clean associated private contact and Cloudinary photo/video assets. Cleanup errors must be visible/retriable, not silently swallowed.
+- Previously reported demo listing remained after attempting deletion from admin. Identify whether it is a hard-coded demo showcase or a Firestore listing, and provide a separate, safe way to hide/remove demo-only content without deleting live user listings.
+- Owner's submitted property should remain private/pending until admin review; approved property becomes public.
+- Maintain owner contact privacy; public listing documents must not expose owner phone.
+
+### Admin and security
+- Admin page/dashboard must not be accessible to ordinary customer accounts or simply by opening its URL on any phone. Keep the admin login path discreet, verify fixed authorized UID in client and Firestore rules, and test with a normal customer account on a second device/browser.
+- Verify all admin CRUD/review/report tools are functional against live Firebase, not merely visible in the source.
+- Verify the admin panel and public app on phones and PC without altering the existing brand design.
+
+### New code change in this audit
+- Found a five-minute cached-first-page path that returned early without fetching fresh Firestore listings. This could explain why a newly approved listing took too long to appear.
+- Updated `assets/maru-ghar-backend.js` to render the cached preview immediately, then fetch Firestore and replace the preview with fresh server data (clearing old cards/Shorts first to avoid duplicates).
+- Added `listing-cache-refresh-check.mjs` to the full `npm test` suite. The new check verifies cached display does not short-circuit the network refresh and fresh data replaces the cached preview.
+- This change is on the isolated PR branch only; CI is running. It has not been deployed to the live website/app yet.
+
+### Remaining work (expanded; do not close until evidence exists)
+
+A. Source/UI completion
+1. Review every earlier requested feature against source and the supplied Housing.com references; verify full media, 2-photo cards, horizontal/vertical gestures, Shorts, filters and responsive behavior on both form factors.
+2. Finish phone-friendly short steps for property submission; preserve optional data and media uploads while reducing unnecessary scrolling.
+3. Reproduce the reported demo deletion case and identify the exact demo source; do not delete live user listings as a workaround.
+4. Ensure listing submit/approval invalidates stale cache or refreshes promptly; verify the new cache regression test and real Firestore path.
+5. Ensure admin delete confirms permanent removal, removes private contact and requests Cloudinary cleanup; surface cleanup failure and provide retry/reconciliation.
+6. Verify admin route privacy using an ordinary account and direct URL, on another phone/browser.
+
+B. Live service validation (requires owner-controlled Firebase/Cloudinary environment and test accounts)
+7. Customer signup/login/logout and password recovery.
+8. Create listing with required fields only; verify optional fields can be blank; upload multiple photos and video; confirm pending state.
+9. Admin approve/reject/edit/verify, reports, city filters and permanent delete; confirm public state updates promptly.
+10. Cloudinary upload limits/presets for image/video; full-size display; deletion and cleanup function success.
+11. Firestore rules, indexes, owner contact privacy, user/owner access and admin-only authorization.
+12. Cloud Functions deployment/operation, including deleteListingMedia and account deletion; last known Hosting deploy skipped Functions.
+13. FCM/VAPID actual push delivery on Android; scheduled worker alone is insufficient evidence.
+
+C. Device, release and launch
+14. Permanent Android signing secrets must be configured by repository owner; build and fingerprint-check signed APK/AAB against the known permanent keystore. Do not present TEST-key artifacts as release builds.
+15. Complete API 35 emulator install/launch smoke test.
+16. Physical Android phone: browse/search, card swipe, full photo/video, Shorts, listing form, upload, login/contact, admin denial, offline/resume.
+17. Windows EXE: install, launch, sign-in, browse/search, media, listing submission, admin access restriction, uninstall/reinstall.
+18. Visual acceptance against supplied Housing.com screenshots, while preserving MARU GHAR design.
+19. Owner approval before merging PR #103; then deploy Hosting/rules/indexes/functions as separately approved, test production, and create verified source backup/checksum.
+
+No requirement in this section is considered complete merely because a source marker or static test exists. Record evidence level (static, automated browser, emulator, physical device, live service) separately.
