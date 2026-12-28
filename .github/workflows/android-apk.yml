@@ -94,4 +94,5 @@ jobs:
           name: maru-ghar-apk
           path: |
             Maru-Ghar.apk
+            Maru-Ghar.aab
             checksum.txt
