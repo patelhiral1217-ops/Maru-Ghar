@@ -829,3 +829,13 @@ No requirement in this section is considered complete merely because a source ma
 
 - Admin-side scope was also tightened: the city management panel now exposes only Gandhinagar and its areas; the add-city control is removed; city-change edits reject non-Gandhinagar values. Both `admin.html` and `www/admin.html` were updated. Existing out-of-scope city documents and historical listings remain untouched.
 - Extended `demo-gandhinagar-scope-check.mjs` to check both Admin copies and prevent scope drift.
+
+
+## 24. Admin launch-scope polish and CI correction — 28 December 2026
+
+- Admin city management now exposes only Gandhinagar and its areas. The add-city control and city-delete control are removed from this launch panel; editing an existing listing to another city is rejected. Historical city documents and listings are preserved.
+- Added Hindi and English translations for the new Gandhinagar-only Admin heading and explanation.
+- Updated the Windows workflow path filters so changes to website assets, HTML, scripts and Firebase configuration also trigger its project checks and installer build.
+- The first Windows check on head `077bb4591e4fe9040641e2de7d3c01db39d72a91` caught four untranslated text cases caused by the new Admin explanation. Added translations and broadened the Windows workflow triggers; this was a genuine test failure and is not being hidden.
+- Latest source/workflow head: `a26907fe0d2508c19544b2b9d5dc3778bdc41c68`. Windows validation/build is running again; Android build is queued. Do not mark this head green until both latest runs finish successfully.
+- No production deployment, Firestore data migration, or merge to `main` has been performed.
