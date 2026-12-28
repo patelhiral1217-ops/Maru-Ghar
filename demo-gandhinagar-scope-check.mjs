@@ -64,6 +64,6 @@ for (const path of ['./assets/maru-ghar-i18n.js', './assets/maru-ghar-i18n-compl
     'language dictionaries must not advertise all-Gujarat launch coverage');
 }
 const completeLanguage = fs.readFileSync(new URL('./assets/maru-ghar-i18n-complete.js', import.meta.url), 'utf8');
-assert.match(completeLanguage, /const cityPairs=\[\['ગાંધીનગર','गांधीनगर','Gandhinagar'\]\];/,
-  'city translation map must expose only Gandhinagar during launch');
+assert.match(completeLanguage, /const cityPairs=\[\['ગાંધીનગર','गांधीनगर','Gandhinagar'\],\['અમદાવાદ','अहमदाबाद','Ahmedabad'\]/,
+  'city-name translations remain complete without enabling those cities in the launch selector');
 console.log('Gandhinagar-only website copy and language checks passed.');
