@@ -53,7 +53,7 @@ jobs:
         run: npm test
       - name: Package standalone web app
         shell: pwsh
-        run: Compress-Archive -Path www\\* -DestinationPath maru-ghar-web.zip -Force
+        run: Compress-Archive -Path 'www/*' -DestinationPath maru-ghar-web.zip -Force
       - name: Upload standalone web package
         uses: actions/upload-artifact@v4
         with:
