@@ -806,3 +806,12 @@ No requirement in this section is considered complete merely because a source ma
 - The latest backend change also removes the cached-listing early return: it paints cached cards immediately and then fetches fresh Firestore results, preventing stale cache from blocking newly approved listings. Added `listing-cache-refresh-check.mjs` to the npm test suite.
 - Latest source head at this audit: `9eda3ae143f022e892b3e42375dd61320314add7`. Android push build is queued; run full PR checks and confirm smoke tests before treating these changes as verified.
 - Demo hide/restore changes only public display state; it does not erase hard-coded sample data or affect actual customer listings. This is intentional and reversible.
+
+
+## 22. Gandhinagar-only demo scope correction — 28 December 2026
+
+- The latest scope audit found built-in demo showcase records for Ahmedabad and Kalol, despite the current launch being Gandhinagar-only.
+- The public demo renderer now filters its sample list to Gandhinagar before rendering; out-of-scope samples are not shown to customers.
+- Added `demo-gandhinagar-scope-check.mjs` to the full `npm test` suite to guard this boundary.
+- This only affects built-in demo cards. It does not delete, rewrite, or migrate customer listings in Firestore.
+- New source head: `31510325781f6f6dff76f68e6f690b665d9beb1c`. Re-run and verify all PR CI workflows for this exact head before merge.
