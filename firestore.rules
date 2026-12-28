@@ -31,7 +31,7 @@ service cloud.firestore {
       return data.keys().hasAll([
           'ownerName', 'type', 'purpose', 'location', 'price',
           'description', 'ownerConsent', 'photos', 'status',
-          'createdAt', 'submitterUid'
+          'createdAt', 'submitterUid', 'city'
         ])
         && data.keys().hasOnly([
           'ownerName', 'type', 'purpose', 'location', 'price',
@@ -62,11 +62,7 @@ service cloud.firestore {
         && data.ownerConsent == true
         && data.photos is list
         && (!('videos' in data) || data.videos is list)
-        && (!('city' in data) || (
-          data.city is string
-          && data.city.size() >= 2
-          && data.city.size() <= 60
-        ))
+        && data.city == 'ગાંધીનગર'
         && (!('mapLink' in data) || (
           data.mapLink is string
           && data.mapLink.size() <= 500
@@ -106,7 +102,7 @@ service cloud.firestore {
     // ---------------------------------------------------------
     match /listings/{listingId} {
       allow read: if isAdmin()
-        || resource.data.status == 'approved'
+        || (resource.data.status == 'approved' && resource.data.city == 'ગાંધીનગર')
         || isOwner(resource.data);
 
       // Customer submissions are always pending and cannot set review/admin flags.
@@ -157,11 +153,7 @@ service cloud.firestore {
         // Admin city / map maintenance.
         || (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['city', 'mapLink'])
-          && (!('city' in request.resource.data) || (
-            request.resource.data.city is string
-            && request.resource.data.city.size() >= 2
-            && request.resource.data.city.size() <= 60
-          ))
+          && (!('city' in request.resource.data) || request.resource.data.city == 'ગાંધીનગર')
           && (!('mapLink' in request.resource.data) || (
             request.resource.data.mapLink is string
             && request.resource.data.mapLink.size() <= 500
@@ -239,6 +231,7 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
         && request.resource.data.name.size() <= 60
+        && request.resource.data.name == 'ગાંધીનગર'
         && (!('nameEn' in request.resource.data) || (
           request.resource.data.nameEn is string
           && request.resource.data.nameEn.size() <= 60
@@ -247,7 +240,8 @@ service cloud.firestore {
           request.resource.data.areas is list
           && request.resource.data.areas.size() <= 200
         ));
-      allow delete: if isAdmin();
+      // Preserve historic city documents; deletion is disabled for this launch.
+      allow delete: if false;
     }
 
     // ---------------------------------------------------------
