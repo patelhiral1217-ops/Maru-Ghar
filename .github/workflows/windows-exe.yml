@@ -47,6 +47,10 @@ jobs:
         run: npm install --no-package-lock --no-audit --no-fund
       - name: Build website files
         run: npm run copy-web
+      - name: Install Chromium for Playwright swipe checks
+        run: npx playwright install chromium --only-shell
+      - name: Run project checks
+        run: npm test
       - name: Package standalone web app
         shell: pwsh
         run: Compress-Archive -Path www\\* -DestinationPath maru-ghar-web.zip -Force
@@ -56,10 +60,6 @@ jobs:
           name: maru-ghar-web-package
           path: maru-ghar-web.zip
           if-no-files-found: error
-      - name: Install Chromium for Playwright swipe checks
-        run: npx playwright install chromium --only-shell
-      - name: Run project checks
-        run: npm test
       - name: Build Windows installer
         run: npm run desktop:win
       - name: Upload Windows installer
