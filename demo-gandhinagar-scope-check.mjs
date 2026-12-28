@@ -35,3 +35,18 @@ for (const path of ['./admin.html', './www/admin.html']) {
     'admin UI must not offer adding another city during the Gandhinagar-only launch');
 }
 console.log('Gandhinagar-only admin scope checks passed.');
+
+const rules = fs.readFileSync(new URL('./firestore.rules', import.meta.url), 'utf8');
+assert.match(rules, /'createdAt', 'submitterUid', 'city'/,
+  'new listing documents must include city');
+assert.match(rules, /data\.city == 'ગાંધીનગર'/,
+  'Firestore must reject new listings outside Gandhinagar');
+assert.match(rules, /resource\.data\.status == 'approved' && resource\.data\.city == 'ગાંધીનગર'/,
+  'public listing reads must be restricted to Gandhinagar');
+assert.match(rules, /request\.resource\.data\.city == 'ગાંધીનગર'/,
+  'admin listing city edits must remain in Gandhinagar');
+assert.match(rules, /request\.resource\.data\.name == 'ગાંધીનગર'/,
+  'admin city catalog must only update Gandhinagar');
+assert.match(rules, /allow delete: if false;/,
+  'historic city documents must not be deleted during launch');
+console.log('Gandhinagar-only Firestore security checks passed.');
