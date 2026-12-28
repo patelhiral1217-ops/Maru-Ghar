@@ -12,6 +12,10 @@ const checks = [
   [rules.includes("match /adminTokens/{token}") && rules.includes('allow read, write: if isAdmin();'), 'Admin push token restriction missing'],
   [!((rules.match(/function validCommon\(data\)\s*\{([\s\S]*?)\n    \}/)?.[1] || '').includes('ownerPhone')), 'Public listing must not accept ownerPhone'],
   [rules.includes('query rules are not filters') && rules.includes('run the Admin'), 'Legacy phone migration prerequisite comment missing'],
+  [rules.includes("'createdAt', 'submitterUid', 'city'") && rules.includes("data.city == 'ગાંધીનગર'"), 'New listings must require Gandhinagar city'],
+  [rules.includes("resource.data.status == 'approved' && resource.data.city == 'ગાંધીનગર'"), 'Public approved listing reads must be Gandhinagar-only'],
+  [rules.includes("request.resource.data.city == 'ગાંધીનગર'"), 'Admin listing city edits must stay in Gandhinagar'],
+  [rules.includes("request.resource.data.name == 'ગાંધીનગર'") && rules.includes('allow delete: if false;'), 'City catalog writes must preserve Gandhinagar-only launch and historical city docs'],
   [rules.includes("request.resource.data.kind == 'site_visit'") && rules.includes("request.resource.data.visitDate is string") && rules.includes("request.resource.data.visitTime is string"), 'Site visit request validation missing'],
 ];
 const failed = checks.filter(([ok]) => !ok);
