@@ -21,8 +21,7 @@ let db=null, auth=null, liveMode=false, lastListingDoc=null, loadingMore=false, 
 const PAGE_SIZE=12;
 const ADMIN_UID='yJYiuaUE3KXVLVuWqLyLRH5owQJ3';
 // Default Gujarat cities. The admin can add more cities from the admin panel (stored in Firestore) - no rebuild needed.
-const LAUNCH_CITY='ગાંધીનગર';
-const DEFAULT_CITIES=[[LAUNCH_CITY,'Gandhinagar']];
+const DEFAULT_CITIES=[["અમદાવાદ","Ahmedabad"],["ગાંધીનગર","Gandhinagar"]];
 const GANDHINAGAR_AREAS=[{gu:"સેક્ટર 1",en:"Sector 1",hi:"सेक्टर 1",match:"સેક્ટર 1|sector 1|sector-1"},{gu:"સેક્ટર 2",en:"Sector 2",hi:"सेक्टर 2",match:"સેક્ટર 2|sector 2|sector-2"},{gu:"સેક્ટર 3",en:"Sector 3",hi:"सेक्टर 3",match:"સેક્ટર 3|sector 3|sector-3"},{gu:"સેક્ટર 4",en:"Sector 4",hi:"सेक्टर 4",match:"સેક્ટર 4|sector 4|sector-4"},{gu:"સેક્ટર 5",en:"Sector 5",hi:"सेक्टर 5",match:"સેક્ટર 5|sector 5|sector-5"},{gu:"સેક્ટર 6",en:"Sector 6",hi:"सेक्टर 6",match:"સેક્ટર 6|sector 6|sector-6"},{gu:"સેક્ટર 7",en:"Sector 7",hi:"सेक्टर 7",match:"સેક્ટર 7|sector 7|sector-7"},{gu:"સેક્ટર 8",en:"Sector 8",hi:"सेक्टर 8",match:"સેક્ટર 8|sector 8|sector-8"},{gu:"સેક્ટર 9",en:"Sector 9",hi:"सेक्टर 9",match:"સેક્ટર 9|sector 9|sector-9"},{gu:"સેક્ટર 10",en:"Sector 10",hi:"सेक्टर 10",match:"સેક્ટર 10|sector 10|sector-10"},{gu:"સેક્ટર 11",en:"Sector 11",hi:"सेक्टर 11",match:"સેક્ટર 11|sector 11|sector-11"},{gu:"સેક્ટર 12",en:"Sector 12",hi:"सेक्टर 12",match:"સેક્ટર 12|sector 12|sector-12"},{gu:"સેક્ટર 13",en:"Sector 13",hi:"सेक्टर 13",match:"સેક્ટર 13|sector 13|sector-13"},{gu:"સેક્ટર 14",en:"Sector 14",hi:"सेक्टर 14",match:"સેક્ટર 14|sector 14|sector-14"},{gu:"સેક્ટર 15",en:"Sector 15",hi:"सेक्टर 15",match:"સેક્ટર 15|sector 15|sector-15"},{gu:"સેક્ટર 16",en:"Sector 16",hi:"सेक्टर 16",match:"સેક્ટર 16|sector 16|sector-16"},{gu:"સેક્ટર 17",en:"Sector 17",hi:"सेक्टर 17",match:"સેક્ટર 17|sector 17|sector-17"},{gu:"સેક્ટર 18",en:"Sector 18",hi:"सेक्टर 18",match:"સેક્ટર 18|sector 18|sector-18"},{gu:"સેક્ટર 19",en:"Sector 19",hi:"सेक्टर 19",match:"સેક્ટર 19|sector 19|sector-19"},{gu:"સેક્ટર 20",en:"Sector 20",hi:"सेक्टर 20",match:"સેક્ટર 20|sector 20|sector-20"},{gu:"સેક્ટર 21",en:"Sector 21",hi:"सेक्टर 21",match:"સેક્ટર 21|sector 21|sector-21"},{gu:"સેક્ટર 22",en:"Sector 22",hi:"सेक्टर 22",match:"સેક્ટર 22|sector 22|sector-22"},{gu:"સેક્ટર 23",en:"Sector 23",hi:"सेक्टर 23",match:"સેક્ટર 23|sector 23|sector-23"},{gu:"સેક્ટર 24",en:"Sector 24",hi:"सेक्टर 24",match:"સેક્ટર 24|sector 24|sector-24"},{gu:"સેક્ટર 25",en:"Sector 25",hi:"सेक्टर 25",match:"સેક્ટર 25|sector 25|sector-25"},{gu:"સેક્ટર 26",en:"Sector 26",hi:"सेक्टर 26",match:"સેક્ટર 26|sector 26|sector-26"},{gu:"સેક્ટર 27",en:"Sector 27",hi:"सेक्टर 27",match:"સેક્ટર 27|sector 27|sector-27"},{gu:"સેક્ટર 28",en:"Sector 28",hi:"सेक्टर 28",match:"સેક્ટર 28|sector 28|sector-28"},{gu:"સેક્ટર 29",en:"Sector 29",hi:"सेक्टर 29",match:"સેક્ટર 29|sector 29|sector-29"},{gu:"સેક્ટર 30",en:"Sector 30",hi:"सेक्टर 30",match:"સેક્ટર 30|sector 30|sector-30"},{gu:"કુડાસણ",en:"Kudasan",hi:"कुडासन",match:"કુડાસણ|kudasan"},{gu:"રાંદેસણ",en:"Randesan",hi:"रांदेसण",match:"રાંદેસણ|રાંદેસ|randesan|randes"},{gu:"રાયસણ",en:"Raysan",hi:"रायसण",match:"રાયસણ|raisan|raysan"},{gu:"સરગાસણ",en:"Sargasan",hi:"सरगासन",match:"સરગાસણ|sargasan"},{gu:"વાવોલ",en:"Vavol",hi:"वावोल",match:"વાવોલ|vavol"},{gu:"પેથાપુર",en:"Pethapur",hi:"पेथापुर",match:"પેથાપુર|pethapur"},{gu:"કોબા",en:"Koba",hi:"कोबा",match:"કોબા|koba"},{gu:"કોલવડા",en:"Kolavada",hi:"कोलवाडा",match:"કોલવડા|kolavada|kolvada"},{gu:"રાંધેજા",en:"Randheja",hi:"रांधेजा",match:"રાંધેજા|randheja"},{gu:"પોર",en:"Por",hi:"पोर",match:"પોર|por"},{gu:"અંબાપુર",en:"Ambapur",hi:"अंबापुर",match:"અંબાપુર|ambapur"},{gu:"વાસણા-હડમતીયા",en:"Vasna-Hadmatia",hi:"वासणा-हडमतिया",match:"વાસણા|હડમતીયા|vasna|hadmatia"},{gu:"ભાટ",en:"Bhat",hi:"भाट",match:"ભાટ|bhat"},{gu:"સુઘડ",en:"Sughad",hi:"सुघड़",match:"સુઘડ|sughad"},{gu:"ઝુંડાલ",en:"Zundal",hi:"झुंडाल",match:"ઝુંડાલ|zundal"},{gu:"ખોરજ",en:"Khoraj",hi:"खोरज",match:"ખોરજ|khoraj"},{gu:"અમિયાપુર",en:"Amiyapur",hi:"अमियापुर",match:"અમિયાપુર|amiyapur"},{gu:"અડાલજ",en:"Adalaj",hi:"अडालज",match:"અડાલજ|adalaj"},{gu:"ઇન્ફોસિટી",en:"Infocity",hi:"इन्फोसिटी",match:"ઇન્ફોસિટી|infocity"}];
 const CITY_AREAS={
 'ગાંધીનગર':GANDHINAGAR_AREAS,
@@ -53,7 +52,7 @@ function isSelectableCityName(value){
 }
 function mergeCities(extra){
   const source=Array.isArray(extra)&&extra.length?extra:DEFAULT_CITIES.map(([name,nameEn])=>({name,nameEn}));
-  const valid=source.filter(c=>c&&String(c.name||'').trim()===LAUNCH_CITY&&isSelectableCityName(c.name));
+  const valid=source.filter(c=>c&&isSelectableCityName(c.name));
   const fallback=valid.length?valid:DEFAULT_CITIES.map(([name,nameEn])=>({name,nameEn}));
   return [...new Map(fallback.map(c=>[c.name,[c.name,c.nameEn||'']])).values()];
 }
@@ -65,7 +64,7 @@ function applyCityOptions(extra){
   const cf=document.getElementById('cityFilter');
   if(cf){
     const selected=cf.value||currentCity;
-    cf.replaceChildren();
+    cf.replaceChildren(new Option('શહેર','all'));
     list.forEach(([n,en])=>{const o=new Option(n,n);o.dataset.en=en||'';cf.appendChild(o)});
     cf.value=list.some(([n])=>n===selected)?selected:(list.some(([n])=>n===currentCity)?currentCity:(list[0]?.[0]||'all'));
     currentCity=cf.value;
@@ -292,9 +291,9 @@ async function loadApproved(reset=false) {
   const more=document.getElementById('loadMoreListings'); if(more){more.disabled=true;more.textContent='લોડ થઈ રહ્યું છે…';}
   try {
     if(reset){lastListingDoc=null;lastCursorMs=null;hasMoreListings=true;grid?.replaceChildren();document.getElementById('mgShortsTrack')?.replaceChildren();const shortsSection=document.getElementById('mgShortsSection');if(shortsSection)shortsSection.hidden=true;
-      const c=readCache(); if(c){lastCursorMs=c.lastMs||null;hasMoreListings=!!c.hasMore;renderLiveProperties(c.items);window.__mgRenderedListingCache=true;}}
+      const c=readCache(); if(c){lastCursorMs=c.lastMs||null;hasMoreListings=!!c.hasMore;renderLiveProperties(c.items);return;}}
     const pageLimit=PAGE_SIZE;
-    const constraints=[where('status','==','approved'),where('city','==',LAUNCH_CITY),orderBy('createdAt','desc'),limit(pageLimit)];
+    const constraints=[where('status','==','approved'),...(currentCity!=='all'?[where('city','==',currentCity)]:[]),orderBy('createdAt','desc'),limit(pageLimit)];
     const isFirst=!lastListingDoc&&!lastCursorMs;
     if(lastListingDoc) constraints.push(startAfter(lastListingDoc)); else if(lastCursorMs) constraints.push(startAfter(Timestamp.fromMillis(lastCursorMs)));
     const snap=await getDocs(query(collection(db,'listings'),...constraints));
@@ -302,8 +301,6 @@ async function loadApproved(reset=false) {
     hasMoreListings=snap.size===pageLimit;
     const items=snap.docs.map(d=>{const {createdAt,...r}=d.data();return {id:d.id,...r,createdMs:(createdAt&&createdAt.toMillis)?createdAt.toMillis():0};});
     if(isFirst){const lm=snap.docs.at(-1)?.data()?.createdAt;writeCache(items,lm&&lm.toMillis?lm.toMillis():null,hasMoreListings);}
-    // Replace the instant cached preview with fresh server results; do not append duplicates.
-    if(window.__mgRenderedListingCache){grid?.replaceChildren();document.getElementById('mgShortsTrack')?.replaceChildren();window.__mgRenderedListingCache=false;}
     renderLiveProperties(items);
   } catch(e) {
     console.error('Maru Ghar listing page load failed:',e);
@@ -394,8 +391,8 @@ function openDetails(p){
   rememberRecentlyViewed(p);
   const imgs=(Array.isArray(p.photos)?p.photos:[]).filter(x=>x&&isHttps(x.url)).map(x=>cld(x.url,'f_auto,q_auto,w_1000'));
   const spec=[['લિસ્ટિંગ આપનાર',({owner:'માલિક',broker:'બ્રોકર',builder:'બિલ્ડર'})[p.ownerType]||'માલિક'],['પ્રકાર',p.type],['હેતુ',p.purpose],['BHK',p.bhk],['ક્ષેત્રફળ',p.areaSqft?p.areaSqft+' ચો.ફૂટ':''],['માળ',p.floor],['ફર્નિચર',p.furnishing],['પાર્કિંગ',p.parking],['ડિપોઝિટ',p.deposit]].filter(x=>x[1]);
-  const m=sheet(`${imgs.length?`<div class="mgm-gal">${imgs.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}${badgesHtml(p)}<h3>${esc(p.title||p.type||'પ્રોપર્ટી')}</h3><div class="loc">📍 ${esc(p.city||'ગાંધીનગર')} · ${esc(p.location||'')}</div><div class="mgm-price">${esc(p.price||'કિંમત માટે સંપર્ક')}</div>${p.offerTitle?`<div class="mg-offer" style="cursor:default">🎉 ${esc(p.offerTitle)}${p.offerText?' — '+esc(p.offerText):''}${p.offerUntil?' (📅 '+esc(p.offerUntil)+' સુધી)':''}</div>`:''}<div class="mgm-spec">${spec.map(([k,v])=>`<div><b>${esc(k)}</b>${esc(v)}</div>`).join('')}</div><div style="margin:14px 0;border-radius:12px;overflow:hidden;border:1px solid #d8dce2"><iframe title="પ્રોપર્ટીનું Google Maps સ્થાન" loading="lazy" referrerpolicy="no-referrer-when-downgrade" width="100%" height="220" style="border:0;display:block" src="https://www.google.com/maps?q=${encodeURIComponent([p.location,p.city||'ગાંધીનગર','ગુજરાત'].filter(Boolean).join(', '))}&output=embed"></iframe></div>${p.description?`<p style="line-height:1.6;white-space:pre-line">${esc(p.description)}</p>`:''}<div class="mgm-act"><button type="button" data-s="contact">📞 માલિકનો સંપર્ક નંબર જુઓ</button><a class="alt" target="_blank" rel="noopener noreferrer" href="${esc(mapHref(p))}">🗺️ નકશો</a><button type="button" class="alt" data-s="enquiry">✉️ પૂછપરછ</button><button type="button" class="alt" data-s="visit">📅 મુલાકાત બુક કરો</button><button type="button" class="alt" data-s="share">↗ શેર કરો</button><button type="button" class="alt" data-s="poster">🖼️ પોસ્ટર</button><button type="button" class="alt" data-s="report">🚩 ફરિયાદ</button></div>`);
-  m.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s==='share')shareListing(p);else if(b.dataset.s==='poster')openPoster(p);else if(b.dataset.s==='contact')revealOwnerContact(p);else if(b.dataset.s==='enquiry'){if(window.mgCreateEnquiry)window.mgCreateEnquiry(p);else alert('ગ્રાહક એકાઉન્ટ મોડ્યુલ લોડ થઈ રહ્યું છે. ફરી પ્રયાસ કરો.')}else if(b.dataset.s==='visit'){if(window.mgCreateSiteVisit)window.mgCreateSiteVisit(p);else alert('મુલાકાત બુકિંગ મોડ્યુલ લોડ થઈ રહ્યું છે. ફરી પ્રયાસ કરો.')}else reportListing(p);});
+  const m=sheet(`${imgs.length?`<div class="mgm-gal">${imgs.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}${badgesHtml(p)}<h3>${esc(p.title||p.type||'પ્રોપર્ટી')}</h3><div class="loc">📍 ${esc(p.city||'ગાંધીનગર')} · ${esc(p.location||'')}</div><div class="mgm-price">${esc(p.price||'કિંમત માટે સંપર્ક')}</div>${p.offerTitle?`<div class="mg-offer" style="cursor:default">🎉 ${esc(p.offerTitle)}${p.offerText?' — '+esc(p.offerText):''}${p.offerUntil?' (📅 '+esc(p.offerUntil)+' સુધી)':''}</div>`:''}<div class="mgm-spec">${spec.map(([k,v])=>`<div><b>${esc(k)}</b>${esc(v)}</div>`).join('')}</div><div style="margin:14px 0;border-radius:12px;overflow:hidden;border:1px solid #d8dce2"><iframe title="પ્રોપર્ટીનું Google Maps સ્થાન" loading="lazy" referrerpolicy="no-referrer-when-downgrade" width="100%" height="220" style="border:0;display:block" src="https://www.google.com/maps?q=${encodeURIComponent([p.location,p.city||'ગાંધીનગર','ગુજરાત'].filter(Boolean).join(', '))}&output=embed"></iframe></div>${p.description?`<p style="line-height:1.6;white-space:pre-line">${esc(p.description)}</p>`:''}<div class="mgm-act"><button type="button" data-s="contact">📞 માલિકનો સંપર્ક નંબર જુઓ</button><a class="alt" target="_blank" rel="noopener noreferrer" href="${esc(mapHref(p))}">🗺️ નકશો</a><button type="button" class="alt" data-s="enquiry">✉️ પૂછપરછ</button><button type="button" class="alt" data-s="offer">💰 તમારી ઓફર આપો</button><button type="button" class="alt" data-s="visit">📅 મુલાકાત બુક કરો</button><button type="button" class="alt" data-s="share">↗ શેર કરો</button><button type="button" class="alt" data-s="poster">🖼️ પોસ્ટર</button><button type="button" class="alt" data-s="report">🚩 ફરિયાદ</button></div>`);
+  m.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s==='share')shareListing(p);else if(b.dataset.s==='poster')openPoster(p);else if(b.dataset.s==='contact')revealOwnerContact(p);else if(b.dataset.s==='enquiry'){if(window.mgCreateEnquiry)window.mgCreateEnquiry(p);else alert('ગ્રાહક એકાઉન્ટ મોડ્યુલ લોડ થઈ રહ્યું છે. ફરી પ્રયાસ કરો.')}else if(b.dataset.s==='visit'){if(window.mgCreateSiteVisit)window.mgCreateSiteVisit(p);else alert('મુલાકાત બુકિંગ મોડ્યુલ લોડ થઈ રહ્યું છે. ફરી પ્રયાસ કરો.')}else if(b.dataset.s==='offer'){if(window.mgCreateOffer)window.mgCreateOffer(p);else alert('ઓફર મોડ્યુલ લોડ થઈ રહ્યું છે. ફરી પ્રયાસ કરો.')}else reportListing(p);});
 }
 function wrapText(ctx,text,x,y,maxW,lh,maxLines){const words=String(text).split(/\s+/);let line='',lines=[];for(const w of words){const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w}else line=t}if(line)lines.push(line);
   lines=lines.slice(0,maxLines);lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));return y+lines.length*lh;}
@@ -510,7 +507,7 @@ async function init() {
       const gridAnchor=grid?grid.style.overflowAnchor:'';
       const listingHost=document.getElementById('listings');
       const listAnchor=listingHost?listingHost.style.overflowAnchor:'';
-      currentCity=LAUNCH_CITY;
+      currentCity=String(nextCity||'all');
       if(cityEl)cityEl.value=currentCity;
       populateAreaFilter(currentCity);
       let wait=0;
@@ -615,7 +612,7 @@ if(form) form.addEventListener('submit', async ev=>{
     const fd=new FormData(form); const payload={
       ownerName:String(fd.get('ownerName')||'').trim(), ownerType:String(fd.get('ownerType')||'owner'),
       type:String(fd.get('type')||''), purpose:String(fd.get('purpose')||''), location:String(fd.get('location')||'').trim(),
-      city:LAUNCH_CITY, price:String(fd.get('price')||'').trim(), description:String(fd.get('description')||'').trim(), ownerConsent:fd.get('ownerConsent')==='on', photos:uploaded, videos:uploadedVideos,
+      city:String(fd.get('city')||'ગાંધીનગર').trim(), price:String(fd.get('price')||'').trim(), description:String(fd.get('description')||'').trim(), ownerConsent:fd.get('ownerConsent')==='on', photos:uploaded, videos:uploadedVideos,
       status:'pending', expiresOn:new Date(Date.now()+90*86400000).toISOString().slice(0,10), createdAt:serverTimestamp(), submitterUid:auth.currentUser.uid
     };
     ['bhk','areaSqft','floor','furnishing','parking','deposit','offerTitle','offerText','offerUntil'].forEach(k=>{const v=String(fd.get(k)||'').trim();if(v)payload[k]=v;});
