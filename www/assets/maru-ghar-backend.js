@@ -291,7 +291,7 @@ async function loadApproved(reset=false) {
   const more=document.getElementById('loadMoreListings'); if(more){more.disabled=true;more.textContent='લોડ થઈ રહ્યું છે…';}
   try {
     if(reset){lastListingDoc=null;lastCursorMs=null;hasMoreListings=true;grid?.replaceChildren();document.getElementById('mgShortsTrack')?.replaceChildren();const shortsSection=document.getElementById('mgShortsSection');if(shortsSection)shortsSection.hidden=true;
-      const c=readCache(); if(c){lastCursorMs=c.lastMs||null;hasMoreListings=!!c.hasMore;renderLiveProperties(c.items);return;}}
+      const c=readCache(); if(c){renderLiveProperties(c.items);window.__mgRenderedListingCache=true;}}
     const pageLimit=PAGE_SIZE;
     const constraints=[where('status','==','approved'),...(currentCity!=='all'?[where('city','==',currentCity)]:[]),orderBy('createdAt','desc'),limit(pageLimit)];
     const isFirst=!lastListingDoc&&!lastCursorMs;
@@ -301,6 +301,7 @@ async function loadApproved(reset=false) {
     hasMoreListings=snap.size===pageLimit;
     const items=snap.docs.map(d=>{const {createdAt,...r}=d.data();return {id:d.id,...r,createdMs:(createdAt&&createdAt.toMillis)?createdAt.toMillis():0};});
     if(isFirst){const lm=snap.docs.at(-1)?.data()?.createdAt;writeCache(items,lm&&lm.toMillis?lm.toMillis():null,hasMoreListings);}
+    if(window.__mgRenderedListingCache){grid?.replaceChildren();document.getElementById('mgShortsTrack')?.replaceChildren();const shortsSection=document.getElementById('mgShortsSection');if(shortsSection)shortsSection.hidden=true;window.__mgRenderedListingCache=false;}
     renderLiveProperties(items);
   } catch(e) {
     console.error('Maru Ghar listing page load failed:',e);
