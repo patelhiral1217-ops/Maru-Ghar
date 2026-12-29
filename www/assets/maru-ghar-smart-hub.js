@@ -33,7 +33,7 @@
   const found=cards().map(c=>{const text=(c.innerText||'').toLowerCase(),price=Number(c.dataset.pricenum)||0;let score=0;
    if(budget&&price&&price<=budget)score+=4;else if(budget&&price>budget)score-=3;
    if(areaMatch&&text.includes(areaMatch[1].toLowerCase()))score+=5;
-   if(bhk&&text.includes(bhk[1].toLowerCase().replace(/\s/g,'')))score+=3;
+   if(bhk&&text.replace(/\s+/g,'').includes(bhk[1].toLowerCase().replace(/\s/g,'')))score+=3;
    tokens.forEach(t=>{if(text.includes(t))score+=1});
    return {c,score,price};
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6);
