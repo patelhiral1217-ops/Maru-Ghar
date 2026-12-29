@@ -5,6 +5,8 @@
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=n=>'₹'+Math.round(Number(n)||0).toLocaleString('en-IN');
  const root=document.createElement('section');root.id='mgSmartHub';root.className='mg-smart-hub';
+ const applyVisibility=()=>{root.hidden=localStorage.getItem('mg_smart_tools_visible')==='off'};
+ window.addEventListener('mg-smart-tools-visibility',applyVisibility);
  root.innerHTML=`<div class="mg-smart-head"><div><span>MARU GHAR SMART TOOLS</span><h2>તમારું ઘર શોધો — બોલીને કે લખીને</h2><p>ગુજરાતીમાં તમારી જરૂરિયાત લખો અથવા માઇક દબાવીને બોલો. પરિણામ હાલ ઉપલબ્ધ જાહેર લિસ્ટિંગ પરથી જ આવશે.</p></div></div>
  <div class="mg-smart-search"><input id="mgSmartQuery" type="search" placeholder="ઉદાહરણ: 50 લાખ સુધી 2 BHK ઘર કુડાસણમાં" aria-label="ગુજરાતીમાં પ્રોપર્ટી શોધો"><button id="mgSmartVoice" type="button">🎙️ બોલીને શોધો</button><button id="mgSmartFind" type="button">શોધો</button></div><p id="mgSmartStatus" role="status" aria-live="polite"></p><div id="mgSmartResults" class="mg-smart-results"></div>
  <details class="mg-invest-tool"><summary>📊 ઘર ખરીદો કે ભાડે આપો? રોકાણ ગણતરી</summary><div class="mg-invest-grid">
@@ -42,5 +44,5 @@
  $('mgSmartFind').addEventListener('click',search);$('mgSmartQuery').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
  $('mgSmartVoice').addEventListener('click',()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('mgSmartStatus').textContent='આ બ્રાઉઝરમાં વોઇસ શોધ ઉપલબ્ધ નથી. ઉપર લખીને શોધો.';return;}const rec=new SR();rec.lang='gu-IN';rec.interimResults=false;rec.maxAlternatives=1;rec.onresult=e=>{$('mgSmartQuery').value=e.results?.[0]?.[0]?.transcript||'';search()};rec.onerror=()=>{$('mgSmartStatus').textContent='માઇક્રોફોન પરવાનગી અથવા નેટવર્ક તપાસો; લખીને પણ શોધી શકો છો.'};rec.start();});
  function calc(){const cost=Math.max(0,Number($('mgInvCost').value)||0),down=Math.min(100,Math.max(0,Number($('mgInvDown').value)||0)),rate=Math.max(0,Number($('mgInvRate').value)||0),years=Math.min(40,Math.max(1,Number($('mgInvYears').value)||20)),rent=Math.max(0,Number($('mgInvRent').value)||0);const principal=cost*(1-down/100),r=rate/1200,n=years*12;const emi=r?principal*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1):principal/n;const yieldPct=cost?rent*12/cost*100:0;const net=rent-emi; $('mgInvestOutput').innerHTML='<div><small>અંદાજિત EMI / મહિનો</small><b>'+money(emi)+'</b></div><div><small>લોન રકમ</small><b>'+money(principal)+'</b></div><div><small>ગ્રોસ રેન્ટલ યીલ્ડ</small><b>'+yieldPct.toFixed(2)+'%</b></div><div><small>ભાડું − EMI</small><b>'+money(net)+'</b></div>';}
- ['mgInvCost','mgInvDown','mgInvRate','mgInvYears','mgInvRent'].forEach(id=>$(id).addEventListener('input',calc));calc();
+ ['mgInvCost','mgInvDown','mgInvRate','mgInvYears','mgInvRent'].forEach(id=>$(id).addEventListener('input',calc));calc();applyVisibility();
 })();
