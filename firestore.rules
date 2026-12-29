@@ -62,7 +62,8 @@ service cloud.firestore {
         && data.ownerConsent == true
         && data.photos is list
         && (!('videos' in data) || data.videos is list)
-        && (!('panoramaUrl' in data) || (data.panoramaUrl is string && data.panoramaUrl.matches('^https://res\\.cloudinary\\.com/[^/]+/image/upload/.*
+        && (!('panoramaUrl' in data) || (data.panoramaUrl is string && data.panoramaUrl.matches('^https://res\\\\.cloudinary\\\\.com/[^/]+/image/upload/.*$')))
+        && data.city == 'ગાંધીનગર'
         && (!('mapLink' in data) || (
           data.mapLink is string
           && data.mapLink.size() <= 500
