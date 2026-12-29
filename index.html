@@ -4482,6 +4482,14 @@ Object.assign(window.MG_I18N_DICTIONARY,{
     const notifyBtn=addAction('',()=>{const next=localStorage.getItem(notifyKey)==='on'?'off':'on';try{localStorage.setItem(notifyKey,next)}catch(_){};notifyBtn.textContent=notifyText();});
     const notifyText=()=>tr('🔔 સૂચનાઓ: ','🔔 सूचनाएँ: ','🔔 Notifications: ')+(localStorage.getItem(notifyKey)==='on'?tr('ચાલુ','चालू','On'):tr('બંધ','बंद','Off'));
     notifyBtn.textContent=notifyText();
+    // Real per-device feature visibility preferences; modules listen for these events.
+    const featureButton=(key,eventName,gu,hi,en)=>{
+      const label=()=>tr(gu,hi,en)+(localStorage.getItem(key)==='off'?tr('બંધ','बंद','Off'):tr('ચાલુ','चालू','On'));
+      const button=addAction(label(),()=>{const next=localStorage.getItem(key)==='off'?'on':'off';try{localStorage.setItem(key,next)}catch(_){};button.textContent=label();window.dispatchEvent(new CustomEvent(eventName));});
+      return button;
+    };
+    featureButton('mg_smart_tools_visible','mg-smart-tools-visibility','✨ સ્માર્ટ શોધ અને EMI: ','✨ स्मार्ट खोज और EMI: ','✨ Smart Search & EMI: ');
+    featureButton('mg_local_discovery_visible','mg-local-discovery-visibility','📍 નકશો અને વિસ્તાર ઇન્સાઇટ્સ: ','📍 नक्शा और क्षेत्र जानकारी: ','📍 Map & Local Insights: ');
     const verifiedAction=addAction(tr('✔ વેરીફાઈ લિસ્ટિંગ','✔ सत्यापित लिस्टिंग','✔ Verified listings'),()=>{close(settings);const f=document.getElementById('fVerified');if(f){f.value='yes';f.dispatchEvent(new Event('change',{bubbles:true}));}if(typeof window.filterProps==='function')window.filterProps();document.getElementById('listings')?.scrollIntoView({behavior:'smooth',block:'start'});},'verified-listings');
     const privacyAction=addAction(tr('🔒 માલિકનો નંબર સુરક્ષિત','🔒 मालिक का नंबर सुरक्षित','🔒 Owner number protected'),()=>window.alert(tr('માલિકનો મોબાઇલ નંબર જાહેર લિસ્ટિંગમાં દેખાતો નથી. ગ્રાહક લોગિન અને પ્રોપર્ટીના સંપર્ક બટન દ્વારા જ સંપર્ક થાય છે.','मालिक का मोबाइल नंबर सार्वजनिक लिस्टिंग में नहीं दिखता। संपर्क केवल ग्राहक लॉगिन और प्रॉपर्टी के संपर्क बटन से होता है।','The owner’s mobile number is not shown in public listings. Contact is available only through customer login and the property contact button.')),'owner-number-protection');
 
