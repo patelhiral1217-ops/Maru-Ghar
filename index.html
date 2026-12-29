@@ -1264,6 +1264,24 @@ header .navlinks > a:not(.admin-link):focus-visible{
 .mg-short-target{outline:3px solid #e7bd63!important;outline-offset:2px;transition:outline-color .3s}
 @media(max-width:700px){.mg-shorts{padding:12px}.mg-shorts-track{grid-auto-columns:minmax(175px,66%);gap:10px}.mg-short-media{max-height:300px}}
 </style>
+<style id="mg-mobile-card-cleanup-20261229">
+/* Mobile listing cleanup: one readable listing per row; keep the two-photo preview inside each card. */
+@media (max-width:600px){
+  #properties.grid,.grid#properties,#properties{grid-template-columns:minmax(0,1fr)!important;gap:15px!important}
+  #properties .property{width:100%;min-width:0;max-width:100%;border-radius:17px!important}
+  #properties .property .photo{height:clamp(205px,58vw,250px)!important;min-height:205px}
+  #properties .property-body{padding:15px!important}
+  #properties .property h3{font-size:19px!important;line-height:1.4!important;overflow-wrap:anywhere}
+  #properties .property .loc,#properties .property .details{font-size:13px!important;line-height:1.55!important;overflow-wrap:anywhere}
+  #properties .property .price{font-size:clamp(22px,6vw,28px)!important;line-height:1.25!important;overflow-wrap:anywhere}
+  #properties .property .property-foot{padding:0 14px 14px!important;gap:8px!important}
+  #properties .property .property-foot .btn,#properties .property .property-foot .outline,#properties .property .property-foot .wa-btn{min-width:0!important;flex:1 1 calc(50% - 8px)!important;font-size:13px!important;white-space:normal!important;line-height:1.35!important}
+}
+/* Remove the repeated decorative photo caption; it is not property information. */
+#properties .property .photo:after{content:none!important;display:none!important}
+#properties .property [class*="date"],#properties .property [class*="time"]{max-width:100%;min-width:0;white-space:normal!important;overflow-wrap:anywhere;line-height:1.4}
+#properties .property .pill{max-width:calc(100% - 24px);white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+</style>
 </head>
 <body>
 <div id="mgLocalFileWarning" hidden role="status" style="max-width:1220px;margin:10px auto;padding:12px 16px;border:1px solid #d8b45d;border-radius:10px;background:#fff4cf;color:#49370a;font:600 13px/1.6 Arial,sans-serif">આ index.html ફાઇલ સીધી ફોન/કમ્પ્યુટરમાંથી ખોલેલી છે. ભાષા અને સામાન્ય પેજ દેખાઈ શકે છે, પરંતુ Firebase Login, લાઇવ લિસ્ટિંગ, ફોટો/વિડિયો અપલોડ અને એકાઉન્ટ Sync માટે વેબસાઇટની HTTPS લિંક અથવા ઇન્સ્ટોલ કરેલી APK ખોલો.</div>
