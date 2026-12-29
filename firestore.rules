@@ -63,6 +63,849 @@ service cloud.firestore {
         && data.photos is list
         && (!('videos' in data) || data.videos is list)
         && (!('panoramaUrl' in data) || (data.panoramaUrl is string && data.panoramaUrl.matches('^https://res\\.cloudinary\\.com/[^/]+/image/upload/.*
+        && (!('mapLink' in data) || (
+          data.mapLink is string
+          && data.mapLink.size() <= 500
+          && (
+            data.mapLink == ''
+            || data.mapLink.matches('^https://(www\\.)?google\\.com/maps/.*$|^https://maps\\.google\\.com/.*$|^https://maps\\.app\\.goo\\.gl/.*$|^https://goo\\.gl/maps/.*$')
+          )
+        ))
+        && (!('bhk' in data) || (data.bhk is string && data.bhk.size() <= 20))
+        && (!('areaSqft' in data) || (data.areaSqft is string && data.areaSqft.size() <= 20))
+        && (!('floor' in data) || (data.floor is string && data.floor.size() <= 30))
+        && (!('furnishing' in data) || (data.furnishing is string && data.furnishing.size() <= 30))
+        && (!('parking' in data) || (data.parking is string && data.parking.size() <= 30))
+        && (!('deposit' in data) || (data.deposit is string && data.deposit.size() <= 60))
+        && (!('priceNum' in data) || (
+          data.priceNum is number
+          && data.priceNum >= 0
+          && data.priceNum <= 100000000000
+        ))
+        && (!('offerTitle' in data) || (data.offerTitle is string && data.offerTitle.size() <= 60))
+        && (!('offerText' in data) || (data.offerText is string && data.offerText.size() <= 200))
+        && (!('offerUntil' in data) || (data.offerUntil is string && data.offerUntil.size() <= 20))
+        && (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 300))
+        && (!('verified' in data) || data.verified is bool)
+        && (!('featured' in data) || data.featured is bool)
+        && (!('closed' in data) || data.closed is bool);
+    }
+
+    // ---------------------------------------------------------
+    // 3. PROPERTY LISTINGS
+    // NOTE: Before deployment, run the Admin "જૂના મોબાઇલ નંબર સુરક્ષિત કરો" migration
+    // Legacy-contact migration prerequisite: only if legacy listing documents already exist with ownerPhone.
+    // The owner confirmed there are currently no property listings, so
+    // no migration is needed for the empty database. Firestore query
+    // Firestore query rules are not filters; ownerPhone stays private in listingContacts.
+    // New public listing documents prohibit ownerPhone via validCommon.
+    // ---------------------------------------------------------
+    match /listings/{listingId} {
+      allow read: if isAdmin()
+        || (resource.data.status == 'approved' && resource.data.city == 'ગાંધીનગર')
+        || isOwner(resource.data);
+
+      // Customer submissions are always pending and cannot set review/admin flags.
+      allow create: if request.auth != null
+        && !isAdmin()
+        && validCommon(request.resource.data)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.submitterUid == request.auth.uid
+        && !('reviewedAt' in request.resource.data)
+        && !('reviewedBy' in request.resource.data)
+        && !('reviewNote' in request.resource.data)
+        && !('verified' in request.resource.data)
+        && !('featured' in request.resource.data)
+        && !('closed' in request.resource.data);
+
+      // Admin-created / restored listings.
+      allow create: if isAdmin()
+        && validCommon(request.resource.data)
+        && request.resource.data.status in ['pending', 'approved']
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.submitterUid == request.auth.uid;
+
+      allow update: if isAdmin() && (
+        // Approve / reject / review note.
+        (
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'reviewedAt', 'reviewedBy', 'reviewNote'])
+          && request.resource.data.status in ['pending', 'approved', 'rejected']
+          && request.resource.data.reviewedBy == request.auth.uid
+          && request.resource.data.reviewedAt == request.time
+          && (!('reviewNote' in request.resource.data) || (
+            request.resource.data.reviewNote is string
+            && request.resource.data.reviewNote.size() <= 300
+          ))
+        )
+        // One-time move of legacy owner phone into listingContacts.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerPhone'])
+          && !('ownerPhone' in request.resource.data)
+        )
+        // Admin removes individual photos / videos.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photos', 'videos'])
+          && request.resource.data.photos is list
+          && (!('videos' in request.resource.data) || request.resource.data.videos is list)
+        )
+        // Admin city / map maintenance.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['city', 'mapLink'])
+          && (!('city' in request.resource.data) || request.resource.data.city == 'ગાંધીનગર')
+          && (!('mapLink' in request.resource.data) || (
+            request.resource.data.mapLink is string
+            && request.resource.data.mapLink.size() <= 500
+            && (
+              request.resource.data.mapLink == ''
+              || request.resource.data.mapLink.matches('^https://(www\\.)?google\\.com/maps/.*$|^https://maps\\.google\\.com/.*$|^https://maps\\.app\\.goo\\.gl/.*$|^https://goo\\.gl/maps/.*$')
+            )
+          ))
+        )
+        // Admin-only verification / featured / closed flags and listing expiry date.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'featured', 'closed', 'expiresOn'])
+          && (!('verified' in request.resource.data) || request.resource.data.verified is bool)
+          && (!('featured' in request.resource.data) || request.resource.data.featured is bool)
+          && (!('closed' in request.resource.data) || request.resource.data.closed is bool)
+          && (!('expiresOn' in request.resource.data) || (request.resource.data.expiresOn is string && request.resource.data.expiresOn.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+        )
+        // Admin price update; price-drop Cloud Function reacts to priceNum decrease.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price', 'previousPriceNum', 'priceNum', 'priceUpdatedAt'])
+          && request.resource.data.previousPriceNum is number
+          && request.resource.data.previousPriceNum >= 0
+          && request.resource.data.previousPriceNum <= 100000000000
+          && request.resource.data.price is string
+          && request.resource.data.price.size() <= 60
+          && request.resource.data.priceNum is number
+          && request.resource.data.priceNum >= 0
+          && request.resource.data.priceNum <= 100000000000
+          && request.resource.data.priceUpdatedAt == request.time
+        )
+        // Admin offer / scheme update.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offerTitle', 'offerText', 'offerUntil'])
+          && (!('offerTitle' in request.resource.data) || (request.resource.data.offerTitle is string && request.resource.data.offerTitle.size() <= 60))
+          && (!('offerText' in request.resource.data) || (request.resource.data.offerText is string && request.resource.data.offerText.size() <= 200))
+          && (!('offerUntil' in request.resource.data) || (request.resource.data.offerUntil is string && request.resource.data.offerUntil.size() <= 20))
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 4. PRIVATE OWNER CONTACTS
+    // ---------------------------------------------------------
+    match /listingContacts/{listingId} {
+      allow get: if isAdmin()
+        || (isRegisteredCustomer()
+          && get(/databases/$(database)/documents/listings/$(listingId)).data.status == 'approved');
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() || (
+        request.auth != null
+        && request.resource.data.keys().hasOnly(['ownerName', 'ownerPhone', 'ownerUid', 'listingId', 'createdAt'])
+        && request.resource.data.ownerName is string
+        && request.resource.data.ownerName.size() >= 2
+        && request.resource.data.ownerName.size() <= 80
+        && request.resource.data.ownerPhone is string
+        && request.resource.data.ownerPhone.matches('^[0-9+() -]{10,16}$')
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.listingId == listingId
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/listings/$(listingId)).data.submitterUid == request.auth.uid
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 5. CITY MANAGEMENT
+    // ---------------------------------------------------------
+    match /cities/{cityId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'nameEn', 'areas', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.name == 'ગાંધીનગર'
+        && (!('nameEn' in request.resource.data) || (
+          request.resource.data.nameEn is string
+          && request.resource.data.nameEn.size() <= 60
+        ))
+        && (!('areas' in request.resource.data) || (
+          request.resource.data.areas is list
+          && request.resource.data.areas.size() <= 200
+        ));
+      // Preserve historic city documents; deletion is disabled for this launch.
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 6. REPORTS / COMPLAINTS
+    // ---------------------------------------------------------
+    match /reports/{reportId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['listingId', 'reason', 'createdAt', 'uid'])
+        && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() <= 40
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 2
+        && request.resource.data.reason.size() <= 300
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.uid == request.auth.uid;
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'handledAt', 'handledBy'])
+        && request.resource.data.status in ['open', 'resolved']
+        && request.resource.data.handledAt == request.time
+        && request.resource.data.handledBy == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // 7. PUBLIC SETTINGS
+    // ---------------------------------------------------------
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // ADMIN-MANAGED PUBLIC SITE CONTENT
+    // Public visitors can read published/hidden content documents;
+    // only the designated admin can create, edit or delete them.
+    // ---------------------------------------------------------
+    match /siteContent/{blockId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Admin-managed homepage slideshow. Public visitors can read; only admin can edit.
+    // Records are soft-deleted by the admin UI; permanent deletion is intentionally disabled.
+    match /homeShowcaseSlides/{slideId} {
+      allow read: if true;
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 8. CUSTOMER FAVOURITES
+    // Normal sync writes createdAt; backup restore writes restoredAt.
+    // ---------------------------------------------------------
+    match /users/{uid}/favorites/{listingId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['listingId', 'createdAt', 'restoredAt'])
+        && request.resource.data.listingId == listingId
+        && (
+          (('createdAt' in request.resource.data) && request.resource.data.createdAt is timestamp)
+          || (('restoredAt' in request.resource.data) && request.resource.data.restoredAt is timestamp)
+        );
+    }
+
+    // ---------------------------------------------------------
+    // 9. CUSTOMER NOTIFICATIONS
+    // Created only by trusted Cloud Functions Admin SDK.
+    // ---------------------------------------------------------
+    match /users/{uid}/notifications/{notificationId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, delete: if false;
+      allow update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
+    }
+
+    match /users/{uid}/pushTokens/{token} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+        && request.resource.data.token == token
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 20
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.platform == 'android'
+        && request.resource.data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // 10. CUSTOMER ENQUIRIES — supports private customer enquiries and site-visit requests
+    // ---------------------------------------------------------
+    match /enquiries/{enquiryId} {
+      allow create: if isRegisteredCustomer()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'listingId', 'listingTitle', 'customerName',
+          'customerPhone', 'message', 'status', 'createdAt',
+          'kind', 'visitDate', 'visitTime', 'offerAmount'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() <= 100
+        && request.resource.data.listingTitle is string
+        && request.resource.data.listingTitle.size() <= 120
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() >= 2
+        && request.resource.data.customerName.size() <= 80
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^[0-9+() -]{10,16}$')
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 500
+        && request.resource.data.status == 'pending'
+        && (!('kind' in request.resource.data) || request.resource.data.kind in ['site_visit', 'offer'])
+        && (!('kind' in request.resource.data) || request.resource.data.kind != 'offer' || (request.resource.data.offerAmount is int && request.resource.data.offerAmount >= 1000 && request.resource.data.offerAmount <= 1000000000))
+        && (('kind' in request.resource.data && request.resource.data.kind == 'offer') || !('offerAmount' in request.resource.data))
+        && (!('visitDate' in request.resource.data) || (request.resource.data.visitDate is string && request.resource.data.visitDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && (!('visitTime' in request.resource.data) || (request.resource.data.visitTime is string && request.resource.data.visitTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (('kind' in request.resource.data && request.resource.data.kind == 'site_visit') == ('visitDate' in request.resource.data))
+        && (('kind' in request.resource.data && request.resource.data.kind == 'site_visit') == ('visitTime' in request.resource.data))
+        && (!('kind' in request.resource.data) || request.resource.data.kind != 'offer' || (!('visitDate' in request.resource.data) && !('visitTime' in request.resource.data)))
+        && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 11. ADMIN DIAGNOSTIC LOGS
+    // ---------------------------------------------------------
+    match /adminLogs/{logId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 12. IMMUTABLE PROPERTY VERIFICATION AUDIT
+    // Admin confirms documents manually; records cannot be changed/deleted.
+    // ---------------------------------------------------------
+    match /listingVerifications/{verificationId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['listingId', 'action', 'note', 'checkedBy', 'checkedAt'])
+        && request.resource.data.keys().hasAll(['listingId', 'action', 'note', 'checkedBy', 'checkedAt'])
+        && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() >= 1
+        && request.resource.data.listingId.size() <= 128
+        && request.resource.data.action in ['verified', 'unverified']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 500
+        && (request.resource.data.action != 'verified' || request.resource.data.note.size() >= 8)
+        && request.resource.data.checkedBy == request.auth.uid
+        && request.resource.data.checkedAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 13. ADMIN PUSH TOKENS
+    // ---------------------------------------------------------
+    match /adminTokens/{token} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 14. ADVERTISEMENTS (admin-managed marketing banners)
+    // Public visitors may read enabled advertisements only.
+    // IMPORTANT: Firestore rules are not filters. The public query is a
+    // plain list on `enabled == true` and deliberately avoids orderBy and
+    // request.time comparisons, because either would reject the whole
+    // result set instead of filtering it. The renderer therefore evaluates
+    // the start/expiry window and priority ordering on the client.
+    // Only the designated admin may create, edit or delete an advertisement.
+    // ---------------------------------------------------------
+    match /advertisements/{adId} {
+      function validAd(data) {
+        return data.keys().hasAll([
+            'title', 'mediaType', 'url', 'publicId', 'format', 'bytes',
+            'placement', 'durationSeconds', 'startAt', 'expiryAt',
+            'enabled', 'priority', 'order', 'clickUrl',
+            'createdAt', 'updatedAt', 'createdBy'
+          ])
+          && data.keys().hasOnly([
+            'title', 'mediaType', 'url', 'publicId', 'format', 'bytes',
+            'placement', 'durationSeconds', 'startAt', 'expiryAt',
+            'enabled', 'priority', 'order', 'clickUrl',
+            'createdAt', 'updatedAt', 'createdBy'
+          ])
+          && data.title is string
+          && data.title.size() >= 2
+          && data.title.size() <= 80
+          && data.mediaType in ['image', 'video']
+          && data.url is string
+          && data.url.size() <= 500
+          && data.url.matches('^https://.*$')
+          && data.publicId is string
+          && data.publicId.size() <= 200
+          && data.format is string
+          && data.format.size() <= 20
+          && data.bytes is number
+          && data.bytes >= 0
+          && data.bytes <= 50000000
+          && data.placement in [
+            'homeTop', 'homeMiddle', 'listingsInline',
+            'searchResults', 'propertyDetails', 'cityPage', 'offers'
+          ]
+          && data.durationSeconds is number
+          && data.durationSeconds >= 3
+          && data.durationSeconds <= 300
+          && data.startAt is timestamp
+          && data.expiryAt is timestamp
+          && data.expiryAt > data.startAt
+          && data.enabled is bool
+          && data.priority is number
+          && data.priority >= 0
+          && data.priority <= 9999
+          && data.order is number
+          && data.order >= 0
+          && data.order <= 9999
+          && data.clickUrl is string
+          && data.clickUrl.size() <= 500
+          && (data.clickUrl == '' || data.clickUrl.matches('^https://.*$'))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp
+          && data.createdBy == request.auth.uid;
+      }
+
+      allow read: if isAdmin() || resource.data.enabled == true;
+
+      allow create: if isAdmin()
+        && validAd(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isAdmin()
+        && validAd(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+  }
+}
+)))
+        && data.city == 'ગાંધીનગર'
+        && (!('mapLink' in data) || (
+          data.mapLink is string
+          && data.mapLink.size() <= 500
+          && (
+            data.mapLink == ''
+            || data.mapLink.matches('^https://(www\\.)?google\\.com/maps/.*$|^https://maps\\.google\\.com/.*$|^https://maps\\.app\\.goo\\.gl/.*$|^https://goo\\.gl/maps/.*$')
+          )
+        ))
+        && (!('bhk' in data) || (data.bhk is string && data.bhk.size() <= 20))
+        && (!('areaSqft' in data) || (data.areaSqft is string && data.areaSqft.size() <= 20))
+        && (!('floor' in data) || (data.floor is string && data.floor.size() <= 30))
+        && (!('furnishing' in data) || (data.furnishing is string && data.furnishing.size() <= 30))
+        && (!('parking' in data) || (data.parking is string && data.parking.size() <= 30))
+        && (!('deposit' in data) || (data.deposit is string && data.deposit.size() <= 60))
+        && (!('priceNum' in data) || (
+          data.priceNum is number
+          && data.priceNum >= 0
+          && data.priceNum <= 100000000000
+        ))
+        && (!('offerTitle' in data) || (data.offerTitle is string && data.offerTitle.size() <= 60))
+        && (!('offerText' in data) || (data.offerText is string && data.offerText.size() <= 200))
+        && (!('offerUntil' in data) || (data.offerUntil is string && data.offerUntil.size() <= 20))
+        && (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 300))
+        && (!('verified' in data) || data.verified is bool)
+        && (!('featured' in data) || data.featured is bool)
+        && (!('closed' in data) || data.closed is bool);
+    }
+
+    // ---------------------------------------------------------
+    // 3. PROPERTY LISTINGS
+    // NOTE: Before deployment, run the Admin "જૂના મોબાઇલ નંબર સુરક્ષિત કરો" migration
+    // Legacy-contact migration prerequisite: only if legacy listing documents already exist with ownerPhone.
+    // The owner confirmed there are currently no property listings, so
+    // no migration is needed for the empty database. Firestore query
+    // Firestore query rules are not filters; ownerPhone stays private in listingContacts.
+    // New public listing documents prohibit ownerPhone via validCommon.
+    // ---------------------------------------------------------
+    match /listings/{listingId} {
+      allow read: if isAdmin()
+        || (resource.data.status == 'approved' && resource.data.city == 'ગાંધીનગર')
+        || isOwner(resource.data);
+
+      // Customer submissions are always pending and cannot set review/admin flags.
+      allow create: if request.auth != null
+        && !isAdmin()
+        && validCommon(request.resource.data)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.submitterUid == request.auth.uid
+        && !('reviewedAt' in request.resource.data)
+        && !('reviewedBy' in request.resource.data)
+        && !('reviewNote' in request.resource.data)
+        && !('verified' in request.resource.data)
+        && !('featured' in request.resource.data)
+        && !('closed' in request.resource.data);
+
+      // Admin-created / restored listings.
+      allow create: if isAdmin()
+        && validCommon(request.resource.data)
+        && request.resource.data.status in ['pending', 'approved']
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.submitterUid == request.auth.uid;
+
+      allow update: if isAdmin() && (
+        // Approve / reject / review note.
+        (
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'reviewedAt', 'reviewedBy', 'reviewNote'])
+          && request.resource.data.status in ['pending', 'approved', 'rejected']
+          && request.resource.data.reviewedBy == request.auth.uid
+          && request.resource.data.reviewedAt == request.time
+          && (!('reviewNote' in request.resource.data) || (
+            request.resource.data.reviewNote is string
+            && request.resource.data.reviewNote.size() <= 300
+          ))
+        )
+        // One-time move of legacy owner phone into listingContacts.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ownerPhone'])
+          && !('ownerPhone' in request.resource.data)
+        )
+        // Admin removes individual photos / videos.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photos', 'videos'])
+          && request.resource.data.photos is list
+          && (!('videos' in request.resource.data) || request.resource.data.videos is list)
+        )
+        // Admin city / map maintenance.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['city', 'mapLink'])
+          && (!('city' in request.resource.data) || request.resource.data.city == 'ગાંધીનગર')
+          && (!('mapLink' in request.resource.data) || (
+            request.resource.data.mapLink is string
+            && request.resource.data.mapLink.size() <= 500
+            && (
+              request.resource.data.mapLink == ''
+              || request.resource.data.mapLink.matches('^https://(www\\.)?google\\.com/maps/.*$|^https://maps\\.google\\.com/.*$|^https://maps\\.app\\.goo\\.gl/.*$|^https://goo\\.gl/maps/.*$')
+            )
+          ))
+        )
+        // Admin-only verification / featured / closed flags and listing expiry date.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verified', 'featured', 'closed', 'expiresOn'])
+          && (!('verified' in request.resource.data) || request.resource.data.verified is bool)
+          && (!('featured' in request.resource.data) || request.resource.data.featured is bool)
+          && (!('closed' in request.resource.data) || request.resource.data.closed is bool)
+          && (!('expiresOn' in request.resource.data) || (request.resource.data.expiresOn is string && request.resource.data.expiresOn.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+        )
+        // Admin price update; price-drop Cloud Function reacts to priceNum decrease.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price', 'previousPriceNum', 'priceNum', 'priceUpdatedAt'])
+          && request.resource.data.previousPriceNum is number
+          && request.resource.data.previousPriceNum >= 0
+          && request.resource.data.previousPriceNum <= 100000000000
+          && request.resource.data.price is string
+          && request.resource.data.price.size() <= 60
+          && request.resource.data.priceNum is number
+          && request.resource.data.priceNum >= 0
+          && request.resource.data.priceNum <= 100000000000
+          && request.resource.data.priceUpdatedAt == request.time
+        )
+        // Admin offer / scheme update.
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offerTitle', 'offerText', 'offerUntil'])
+          && (!('offerTitle' in request.resource.data) || (request.resource.data.offerTitle is string && request.resource.data.offerTitle.size() <= 60))
+          && (!('offerText' in request.resource.data) || (request.resource.data.offerText is string && request.resource.data.offerText.size() <= 200))
+          && (!('offerUntil' in request.resource.data) || (request.resource.data.offerUntil is string && request.resource.data.offerUntil.size() <= 20))
+        )
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 4. PRIVATE OWNER CONTACTS
+    // ---------------------------------------------------------
+    match /listingContacts/{listingId} {
+      allow get: if isAdmin()
+        || (isRegisteredCustomer()
+          && get(/databases/$(database)/documents/listings/$(listingId)).data.status == 'approved');
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() || (
+        request.auth != null
+        && request.resource.data.keys().hasOnly(['ownerName', 'ownerPhone', 'ownerUid', 'listingId', 'createdAt'])
+        && request.resource.data.ownerName is string
+        && request.resource.data.ownerName.size() >= 2
+        && request.resource.data.ownerName.size() <= 80
+        && request.resource.data.ownerPhone is string
+        && request.resource.data.ownerPhone.matches('^[0-9+() -]{10,16}$')
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.listingId == listingId
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/listings/$(listingId)).data.submitterUid == request.auth.uid
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 5. CITY MANAGEMENT
+    // ---------------------------------------------------------
+    match /cities/{cityId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'nameEn', 'areas', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.name == 'ગાંધીનગર'
+        && (!('nameEn' in request.resource.data) || (
+          request.resource.data.nameEn is string
+          && request.resource.data.nameEn.size() <= 60
+        ))
+        && (!('areas' in request.resource.data) || (
+          request.resource.data.areas is list
+          && request.resource.data.areas.size() <= 200
+        ));
+      // Preserve historic city documents; deletion is disabled for this launch.
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 6. REPORTS / COMPLAINTS
+    // ---------------------------------------------------------
+    match /reports/{reportId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['listingId', 'reason', 'createdAt', 'uid'])
+        && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() <= 40
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() >= 2
+        && request.resource.data.reason.size() <= 300
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.uid == request.auth.uid;
+      allow read, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'handledAt', 'handledBy'])
+        && request.resource.data.status in ['open', 'resolved']
+        && request.resource.data.handledAt == request.time
+        && request.resource.data.handledBy == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // 7. PUBLIC SETTINGS
+    // ---------------------------------------------------------
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // ADMIN-MANAGED PUBLIC SITE CONTENT
+    // Public visitors can read published/hidden content documents;
+    // only the designated admin can create, edit or delete them.
+    // ---------------------------------------------------------
+    match /siteContent/{blockId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Admin-managed homepage slideshow. Public visitors can read; only admin can edit.
+    // Records are soft-deleted by the admin UI; permanent deletion is intentionally disabled.
+    match /homeShowcaseSlides/{slideId} {
+      allow read: if true;
+      allow create, update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 8. CUSTOMER FAVOURITES
+    // Normal sync writes createdAt; backup restore writes restoredAt.
+    // ---------------------------------------------------------
+    match /users/{uid}/favorites/{listingId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['listingId', 'createdAt', 'restoredAt'])
+        && request.resource.data.listingId == listingId
+        && (
+          (('createdAt' in request.resource.data) && request.resource.data.createdAt is timestamp)
+          || (('restoredAt' in request.resource.data) && request.resource.data.restoredAt is timestamp)
+        );
+    }
+
+    // ---------------------------------------------------------
+    // 9. CUSTOMER NOTIFICATIONS
+    // Created only by trusted Cloud Functions Admin SDK.
+    // ---------------------------------------------------------
+    match /users/{uid}/notifications/{notificationId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, delete: if false;
+      allow update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
+    }
+
+    match /users/{uid}/pushTokens/{token} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+        && request.resource.data.token == token
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 20
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.platform == 'android'
+        && request.resource.data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // 10. CUSTOMER ENQUIRIES — supports private customer enquiries and site-visit requests
+    // ---------------------------------------------------------
+    match /enquiries/{enquiryId} {
+      allow create: if isRegisteredCustomer()
+        && request.resource.data.keys().hasOnly([
+          'uid', 'listingId', 'listingTitle', 'customerName',
+          'customerPhone', 'message', 'status', 'createdAt',
+          'kind', 'visitDate', 'visitTime', 'offerAmount'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() <= 100
+        && request.resource.data.listingTitle is string
+        && request.resource.data.listingTitle.size() <= 120
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() >= 2
+        && request.resource.data.customerName.size() <= 80
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^[0-9+() -]{10,16}$')
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 500
+        && request.resource.data.status == 'pending'
+        && (!('kind' in request.resource.data) || request.resource.data.kind in ['site_visit', 'offer'])
+        && (!('kind' in request.resource.data) || request.resource.data.kind != 'offer' || (request.resource.data.offerAmount is int && request.resource.data.offerAmount >= 1000 && request.resource.data.offerAmount <= 1000000000))
+        && (('kind' in request.resource.data && request.resource.data.kind == 'offer') || !('offerAmount' in request.resource.data))
+        && (!('visitDate' in request.resource.data) || (request.resource.data.visitDate is string && request.resource.data.visitDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        && (!('visitTime' in request.resource.data) || (request.resource.data.visitTime is string && request.resource.data.visitTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+        && (('kind' in request.resource.data && request.resource.data.kind == 'site_visit') == ('visitDate' in request.resource.data))
+        && (('kind' in request.resource.data && request.resource.data.kind == 'site_visit') == ('visitTime' in request.resource.data))
+        && (!('kind' in request.resource.data) || request.resource.data.kind != 'offer' || (!('visitDate' in request.resource.data) && !('visitTime' in request.resource.data)))
+        && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 11. ADMIN DIAGNOSTIC LOGS
+    // ---------------------------------------------------------
+    match /adminLogs/{logId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 12. IMMUTABLE PROPERTY VERIFICATION AUDIT
+    // Admin confirms documents manually; records cannot be changed/deleted.
+    // ---------------------------------------------------------
+    match /listingVerifications/{verificationId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['listingId', 'action', 'note', 'checkedBy', 'checkedAt'])
+        && request.resource.data.keys().hasAll(['listingId', 'action', 'note', 'checkedBy', 'checkedAt'])
+        && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() >= 1
+        && request.resource.data.listingId.size() <= 128
+        && request.resource.data.action in ['verified', 'unverified']
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 500
+        && (request.resource.data.action != 'verified' || request.resource.data.note.size() >= 8)
+        && request.resource.data.checkedBy == request.auth.uid
+        && request.resource.data.checkedAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // 13. ADMIN PUSH TOKENS
+    // ---------------------------------------------------------
+    match /adminTokens/{token} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---------------------------------------------------------
+    // 14. ADVERTISEMENTS (admin-managed marketing banners)
+    // Public visitors may read enabled advertisements only.
+    // IMPORTANT: Firestore rules are not filters. The public query is a
+    // plain list on `enabled == true` and deliberately avoids orderBy and
+    // request.time comparisons, because either would reject the whole
+    // result set instead of filtering it. The renderer therefore evaluates
+    // the start/expiry window and priority ordering on the client.
+    // Only the designated admin may create, edit or delete an advertisement.
+    // ---------------------------------------------------------
+    match /advertisements/{adId} {
+      function validAd(data) {
+        return data.keys().hasAll([
+            'title', 'mediaType', 'url', 'publicId', 'format', 'bytes',
+            'placement', 'durationSeconds', 'startAt', 'expiryAt',
+            'enabled', 'priority', 'order', 'clickUrl',
+            'createdAt', 'updatedAt', 'createdBy'
+          ])
+          && data.keys().hasOnly([
+            'title', 'mediaType', 'url', 'publicId', 'format', 'bytes',
+            'placement', 'durationSeconds', 'startAt', 'expiryAt',
+            'enabled', 'priority', 'order', 'clickUrl',
+            'createdAt', 'updatedAt', 'createdBy'
+          ])
+          && data.title is string
+          && data.title.size() >= 2
+          && data.title.size() <= 80
+          && data.mediaType in ['image', 'video']
+          && data.url is string
+          && data.url.size() <= 500
+          && data.url.matches('^https://.*$')
+          && data.publicId is string
+          && data.publicId.size() <= 200
+          && data.format is string
+          && data.format.size() <= 20
+          && data.bytes is number
+          && data.bytes >= 0
+          && data.bytes <= 50000000
+          && data.placement in [
+            'homeTop', 'homeMiddle', 'listingsInline',
+            'searchResults', 'propertyDetails', 'cityPage', 'offers'
+          ]
+          && data.durationSeconds is number
+          && data.durationSeconds >= 3
+          && data.durationSeconds <= 300
+          && data.startAt is timestamp
+          && data.expiryAt is timestamp
+          && data.expiryAt > data.startAt
+          && data.enabled is bool
+          && data.priority is number
+          && data.priority >= 0
+          && data.priority <= 9999
+          && data.order is number
+          && data.order >= 0
+          && data.order <= 9999
+          && data.clickUrl is string
+          && data.clickUrl.size() <= 500
+          && (data.clickUrl == '' || data.clickUrl.matches('^https://.*$'))
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp
+          && data.createdBy == request.auth.uid;
+      }
+
+      allow read: if isAdmin() || resource.data.enabled == true;
+
+      allow create: if isAdmin()
+        && validAd(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isAdmin()
+        && validAd(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAdmin();
+    }
+  }
+}
+)))
         && data.city == 'ગાંધીનગર'
         && (!('mapLink' in data) || (
           data.mapLink is string
