@@ -109,6 +109,16 @@ import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/
      const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
        const ta=a.createdAt?.toMillis?.()||0,tb=b.createdAt?.toMillis?.()||0;return tb-ta;
      });
+     // Owner dashboard summary uses only records the signed-in owner submitted.
+     const counts=rows.reduce((a,x)=>{const k=String(x.status||'pending');a[k]=(a[k]||0)+1;return a;},{});
+     const summary=document.createElement('div');
+     summary.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px';
+     [['કુલ લિસ્ટિંગ',rows.length],['મંજૂર',counts.approved||0],['પેન્ડિંગ',counts.pending||0],['નામંજૂર',counts.rejected||0]].forEach(([label,value])=>{
+       const tile=document.createElement('div');tile.style.cssText='padding:10px 8px;border:1px solid #d8c58f;border-radius:10px;background:linear-gradient(145deg,#fffdf7,#f4ead4);text-align:center';
+       const strong=document.createElement('strong');strong.style.cssText='display:block;font-size:20px;color:#173b30';strong.textContent=String(value);
+       const caption=document.createElement('small');caption.style.cssText='color:#59665f';caption.textContent=mgTr(label);tile.append(strong,caption);summary.append(tile);
+     });
+     box.append(summary);
      rows.forEach(item=>{
        const card=document.createElement('article');card.style.cssText='padding:12px;margin:8px 0;border:1px solid #e4d6b4;border-radius:11px;background:#fff';
        const heading=document.createElement('div');heading.style.cssText='font-weight:800;color:#173b30';heading.textContent=[item.type,item.purpose,item.location].filter(Boolean).join(' · ')||mgTr('પ્રોપર્ટી');card.append(heading);
