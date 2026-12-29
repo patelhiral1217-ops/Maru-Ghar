@@ -91,7 +91,7 @@ jobs:
           profile: pixel_2
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: true
+          disable-animations: false
           script: |
             adb install -r "$APK_TO_INSTALL"
             adb shell monkey -p in.marughar.gandhinagar 1
