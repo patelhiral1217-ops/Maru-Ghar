@@ -30,8 +30,17 @@ assert.ok(extras.includes("kind:'offer',offerAmount:amount"),'Customer offer doe
 assert.ok(rules.includes("request.resource.data.kind in ['site_visit', 'offer']"),'Firestore rules do not permit offer kind');
 assert.ok(rules.includes('request.resource.data.offerAmount >= 1000'),'Firestore rules do not validate offer amount');
 assert.ok(admin.includes("x.kind==='offer'?'💰 ખરીદદારની ઓફર: ₹'"),'Admin enquiry inbox does not show buyer offer amount');
+assert.ok(html.includes('id="propertyPanorama"'),'Property form is missing 360 panorama upload');
+assert.ok(html.includes('id="panoramaPreview"'),'360 panorama preview is missing');
+assert.ok(backend.includes('function openPanorama(url,title)'),'Interactive 360 panorama viewer is missing');
+assert.ok(backend.includes("gl_FragColor=texture2D(tex,uv)"),'360 viewer does not render equirectangular panorama');
+assert.ok(backend.includes('ratio<1.8||ratio>2.2'),'360 upload must validate 2:1 panorama ratio');
+assert.ok(backend.includes("data-s=\"panorama\""),'Property details do not expose 360 tour action');
+assert.ok(backend.includes('p.panoramaUrl'),'360 tour action is not linked to listing data');
+assert.ok(rules.includes("'panoramaUrl'"),'Firestore rules do not allow optional panorama URL');
+assert.ok(rules.includes("data.panoramaUrl.matches('^https://res\\\\.cloudinary\\\\.com/"),'Firestore rules do not restrict panorama URL to Cloudinary');
 for(const p of ['./www/assets/maru-ghar-smart-hub.js','./www/assets/maru-ghar-local-discovery.js','./www/assets/maru-ghar-backend.js','./www/assets/maru-ghar-extras.js']){
  const result=spawnSync(process.execPath,['--check',p],{encoding:'utf8'});
  assert.equal(result.status,0,`Syntax check failed for ${p}: ${result.stderr||result.stdout}`);
 }
-console.log('MARU GHAR smart tools and offer workflow checks passed.');
+console.log('MARU GHAR smart tools, offer workflow and 360 tour checks passed.');
