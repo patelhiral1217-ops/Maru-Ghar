@@ -633,7 +633,7 @@ if(form) form.addEventListener('submit', async ev=>{
     const uploaded=[];
     for(let i=0;i<files.length;i++){setStatus(`ફોટો ${i+1}/${files.length} અપલોડ થઈ રહ્યો છે…`);uploaded.push(await uploadPhoto(files[i]));}
     const panoFile=document.getElementById('propertyPanorama')?.files?.[0];
-    let panoramaUrl='';if(panoFile){if(!['image/jpeg','image/png','image/webp'].includes(panoFile.type)||panoFile.size>8*1024*1024)throw new Error('360° ફોટો JPG/PNG/WEBP અને 8 MB સુધી હોવો જોઈએ.');const pano=await uploadPhoto(panoFile);panoramaUrl=pano.url;}
+    let panoramaUrl='';if(panoFile){if(!['image/jpeg','image/png','image/webp'].includes(panoFile.type)||panoFile.size>8*1024*1024)throw new Error('360° ફોટો JPG/PNG/WEBP અને 8 MB સુધી હોવો જોઈએ.');let ratio=0;if(typeof createImageBitmap==='function'){const bmp=await createImageBitmap(panoFile);ratio=bmp.width/bmp.height;bmp.close();}else{ratio=await new Promise((resolve,reject)=>{const im=new Image(),u=URL.createObjectURL(panoFile);im.onload=()=>{resolve(im.width/im.height);URL.revokeObjectURL(u);};im.onerror=()=>{URL.revokeObjectURL(u);reject(new Error('360° ફોટો વાંચી શકાતો નથી.'));};im.src=u;});}if(ratio<1.8||ratio>2.2)throw new Error('360° ટૂર માટે 2:1 equirectangular પેનોરમા ફોટો જરૂરી છે.');const pano=await uploadPhoto(panoFile);panoramaUrl=pano.url;}
     const vfiles=[...(document.getElementById('propertyVideos')?.files||[])];
     const uploadedVideos=[];
     for(let i=0;i<vfiles.length;i++){
