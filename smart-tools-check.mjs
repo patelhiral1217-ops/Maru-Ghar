@@ -20,7 +20,7 @@ assert.ok(smart.includes("mg_smart_tools_visible"),'Smart hub does not honour Se
 assert.ok(local.includes("mg_local_discovery_visible"),'Local discovery does not honour Settings visibility');
 assert.ok(local.includes('querySelectorAll(\'.property\')'),'Local insights must use live rendered listings');
 assert.ok(backend.includes("article.dataset.pricenum=p.priceNum||''"),'Smart price matching expects listing price metadata');
-for(const p of ['./www/assets/maru-ghar-smart-hub.js','./www/assets/maru-ghar-local-discovery.js','./www/index.html']){
+for(const p of ['./www/assets/maru-ghar-smart-hub.js','./www/assets/maru-ghar-local-discovery.js']){
  const result=spawnSync(process.execPath,['--check',p],{encoding:'utf8'});
  assert.equal(result.status,0,`Syntax check failed for ${p}: ${result.stderr||result.stdout}`);
 }
