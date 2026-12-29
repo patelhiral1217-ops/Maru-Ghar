@@ -21,6 +21,8 @@ for(const id of ['mgSmartQuery','mgSmartVoice','mgSmartFind','mgInvestOutput']) 
 assert.ok(smart.includes("window.SpeechRecognition||window.webkitSpeechRecognition"),'Voice search must feature-detect browser speech support');
 assert.ok(smart.includes("mg_smart_tools_visible"),'Smart hub does not honour Settings visibility');
 assert.ok(local.includes("mg_local_discovery_visible"),'Local discovery does not honour Settings visibility');
+assert.ok(local.includes("mg-local-discovery-visibility"),'Local discovery does not listen for Settings visibility changes');
+assert.ok(local.includes("panel.hidden=localStorage.getItem('mg_local_discovery_visible')==='off'"),'Local discovery visibility does not follow the saved Settings preference');
 assert.ok(local.includes('querySelectorAll(\'.property\')'),'Local insights must use live rendered listings');
 assert.ok(backend.includes("article.dataset.pricenum=p.priceNum||''"),'Smart price matching expects listing price metadata');
 assert.ok(backend.includes('data-s="offer"'),'Property detail is missing Make an Offer action');
