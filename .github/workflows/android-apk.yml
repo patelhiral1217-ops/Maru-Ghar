@@ -23,6 +23,8 @@ jobs:
           npm install
           npm run copy-web
           npm test
+      - name: Compile Firestore security rules in the Firebase emulator
+        run: npx --yes firebase-tools emulators:exec --only firestore --project demo-maru-ghar "echo Firestore security rules compiled successfully"
       - name: Install OTA updater for native APK and bundle its browser bridge
         run: |
           npm install --no-save @capgo/capacitor-updater@^7 @capacitor/core@^7 esbuild
