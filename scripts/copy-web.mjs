@@ -66,6 +66,8 @@ for (const required of [
   'assets/maru-ghar-file-mode.js',
   'assets/maru-ghar-discovery.js',
   'assets/maru-ghar-discovery.css',
+  'assets/maru-ghar-smart-hub.js',
+  'assets/maru-ghar-local-discovery.js',
   'assets/maru-ghar-ads.js',
   'assets/maru-ghar-content-admin.js',
   'assets/maru-ghar-site-content.js',
