@@ -83,6 +83,16 @@ import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/
    catch(e){console.error(e);alert('પૂછપરછ મોકલી શકાઈ નથી: '+(e.code||e.message));}
  };
 
+ window.mgCreateOffer=async listing=>{
+   if(!currentUser||currentUser.isAnonymous){say('ઓફર મોકલવા પહેલાં ગ્રાહક એકાઉન્ટમાં લોગિન કરો.',true);$('customerAccount').scrollIntoView({behavior:'smooth'});return;}
+   const name=prompt('તમારું નામ લખો:');if(!name||name.trim().length<2)return;
+   const phone=prompt('તમારો મોબાઇલ નંબર લખો:');if(!phone||!/^[0-9+() -]{10,16}$/.test(phone.trim())){alert('યોગ્ય મોબાઇલ નંબર લખો.');return;}
+   const raw=prompt('તમારી ઓફર કેટલી છે? રકમ રૂપિયા માં લખો (ઉદાહરણ: 4500000):');if(raw===null)return;
+   const amount=Number(String(raw).replace(/[₹,\\s]/g,''));if(!Number.isSafeInteger(amount)||amount<1000||amount>1000000000){alert('ઓફરની યોગ્ય રકમ લખો (₹1,000 થી ₹100 કરોડ).');return;}
+   const message=(prompt('ઓફર અંગે વધારાની શરત અથવા નોંધ (વૈકલ્પિક):')||'').trim().slice(0,500);
+   try{await addDoc(collection(db,'enquiries'),{uid:currentUser.uid,listingId:String(listing.id),listingTitle:String(listing.title||listing.type||'પ્રોપર્ટી').slice(0,120),customerName:name.trim().slice(0,80),customerPhone:phone.trim(),message,status:'pending',kind:'offer',offerAmount:amount,createdAt:serverTimestamp()});alert('તમારી ₹'+amount.toLocaleString('en-IN')+' ની ઓફર એડમિનને મોકલાઈ છે. વેચનારની સ્વીકૃતિ સુધી આ ઓફર બાંયધરીરૂપ નથી.');}
+   catch(e){console.error(e);alert('ઓફર મોકલી શકાઈ નથી: '+(e.code||e.message));}
+ };
  window.mgCreateSiteVisit=async listing=>{
    if(!currentUser||currentUser.isAnonymous){say('મુલાકાત માટે ગ્રાહક એકાઉન્ટમાં લોગિન કરો.',true);$('customerAccount').scrollIntoView({behavior:'smooth'});return;}
    const name=prompt('તમારું નામ લખો:');if(!name||name.trim().length<2)return;
