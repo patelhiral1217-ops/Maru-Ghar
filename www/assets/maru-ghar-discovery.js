@@ -106,6 +106,7 @@
       'શહેર / વિસ્તાર':[p.city,p.location].filter(Boolean).join(' · ')||'—',
       'પ્રકાર':p.type||'—','હેતુ':p.purpose||'—','BHK':p.bhk||'—',
       'ક્ષેત્રફળ':sqm>0?Math.round(sqm).toLocaleString('en-IN')+' '+tr('ચો.મી.'):(p.areaSqft||'—'),
+      'પ્રતિ ચો.ફૂટ ભાવ':(()=>{const area=Number(String(p.areaSqft||'').replace(/,/g,''));const amount=Number(p.priceNum)||0;return area>0&&amount>0?'₹'+Math.round(amount/area).toLocaleString('en-IN')+' / ચો.ફૂટ':'—'})(),
       'માળ':p.floor||'—','ફર્નિચર':p.furnishing||'—','પાર્કિંગ':p.parking||'—',
       'વેરિફાઇડ':p.verified?'હા':'ના','ફીચર્ડ':p.featured?'હા':'ના',
       'ફોટા':Array.isArray(p.photos)?String(p.photos.length):'0',
@@ -127,7 +128,7 @@
     const thead=document.createElement('thead'),hr=document.createElement('tr'),first=document.createElement('th');first.textContent=tr('વિગત');hr.append(first);
     props.forEach(p=>{const th=document.createElement('th');th.textContent=p.title||p.type||'પ્રોપર્ટી';hr.append(th)});thead.append(hr);table.append(thead);
     const tbody=document.createElement('tbody');
-    const keys=['કિંમત / ભાડું','શહેર / વિસ્તાર','પ્રકાર','હેતુ','BHK','ક્ષેત્રફળ','માળ','ફર્નિચર','પાર્કિંગ','વેરિફાઇડ','ફીચર્ડ','ફોટા','વીડિયો'];
+    const keys=['કિંમત / ભાડું','શહેર / વિસ્તાર','પ્રકાર','હેતુ','BHK','ક્ષેત્રફળ','પ્રતિ ચો.ફૂટ ભાવ','માળ','ફર્નિચર','પાર્કિંગ','વેરિફાઇડ','ફીચર્ડ','ફોટા','વીડિયો'];
     keys.forEach(key=>{const tr=document.createElement('tr'),th=document.createElement('th');th.textContent=tr(key);tr.append(th);props.forEach(p=>{const td=document.createElement('td');td.textContent=compareValue(p,key);tr.append(td)});tbody.append(tr)});
     table.append(tbody);wrap.append(table);dialog.append(wrap);
     const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap';
