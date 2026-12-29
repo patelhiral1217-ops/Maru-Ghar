@@ -62,6 +62,24 @@ jobs:
           if-no-files-found: error
       - name: Build Windows installer
         run: npm run desktop:win
+      - name: Install and launch Windows app smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Get-ChildItem 'dist-desktop/*.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'Windows installer was not produced.' }
+          $installDir = Join-Path $env:RUNNER_TEMP 'Maru Ghar QA Install'
+          $args = @('/S', "/D=$installDir")
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList $args -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "NSIS installer failed with exit code $($install.ExitCode)." }
+          $appExe = Join-Path $installDir 'Maru Ghar.exe'
+          if (-not (Test-Path $appExe)) { throw "Installed app executable not found at $appExe." }
+          $app = Start-Process -FilePath $appExe -ArgumentList '--disable-gpu' -PassThru
+          Start-Sleep -Seconds 10
+          $running = Get-Process -Id $app.Id -ErrorAction SilentlyContinue
+          if (-not $running) { throw 'Installed Maru Ghar app exited during startup smoke test.' }
+          Stop-Process -Id $app.Id -Force
+          Write-Host 'PASS: Windows installer installed and the installed Maru Ghar app stayed running for 10 seconds.'
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
