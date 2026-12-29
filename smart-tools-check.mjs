@@ -1,0 +1,27 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+
+const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
+const html=read('./www/index.html');
+const smart=read('./www/assets/maru-ghar-smart-hub.js');
+const local=read('./www/assets/maru-ghar-local-discovery.js');
+const backend=read('./www/assets/maru-ghar-backend.js');
+const settingsNeedles=[
+  "mg_smart_tools_visible","mg_local_discovery_visible",
+  "mg-smart-tools-visibility","mg-local-discovery-visibility"
+];
+for(const needle of settingsNeedles) assert.ok(html.includes(needle),`Settings is missing ${needle}`);
+assert.ok(html.includes('assets/maru-ghar-smart-hub.js'), 'Smart hub script is not loaded');
+assert.ok(html.includes('assets/maru-ghar-local-discovery.js'), 'Local discovery script is not loaded');
+for(const id of ['mgSmartQuery','mgSmartVoice','mgSmartFind','mgInvestOutput']) assert.ok(smart.includes(id),`Smart hub control missing: ${id}`);
+assert.ok(smart.includes("window.SpeechRecognition||window.webkitSpeechRecognition"),'Voice search must feature-detect browser speech support');
+assert.ok(smart.includes("mg_smart_tools_visible"),'Smart hub does not honour Settings visibility');
+assert.ok(local.includes("mg_local_discovery_visible"),'Local discovery does not honour Settings visibility');
+assert.ok(local.includes('querySelectorAll(\'.property\')'),'Local insights must use live rendered listings');
+assert.ok(backend.includes("article.dataset.pricenum=p.priceNum||''"),'Smart price matching expects listing price metadata');
+for(const p of ['./www/assets/maru-ghar-smart-hub.js','./www/assets/maru-ghar-local-discovery.js','./www/index.html']){
+ const result=spawnSync(process.execPath,['--check',p],{encoding:'utf8'});
+ assert.equal(result.status,0,`Syntax check failed for ${p}: ${result.stderr||result.stdout}`);
+}
+console.log('MARU GHAR smart tools checks passed.');
