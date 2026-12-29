@@ -13,7 +13,7 @@ const checks = [
   [!((rules.match(/function validCommon\(data\)\s*\{([\s\S]*?)\n    \}/)?.[1] || '').includes('ownerPhone')), 'Public listing must not accept ownerPhone'],
   [rules.includes('query rules are not filters') && rules.includes('run the Admin'), 'Legacy phone migration prerequisite comment missing'],
   [rules.includes("'createdAt', 'submitterUid', 'city'") && rules.includes("data.city == 'ગાંધીનગર'"), 'New listings must require Gandhinagar city'],
-  [rules.includes("data.panoramaUrl.matches('^https://res\\\\.cloudinary\\\\.com/[^/]+/image/upload/.*
+  [rules.includes(String.raw\`data.panoramaUrl.matches('^https://res\\.cloudinary\\.com/[^/]+/image/upload/.*$')\`), 'Optional panorama URL must use a complete Cloudinary HTTPS allowlist regex'],
   [rules.includes("resource.data.status == 'approved' && resource.data.city == 'ગાંધીનગર'"), 'Public approved listing reads must be Gandhinagar-only'],
   [rules.includes("request.resource.data.city == 'ગાંધીનગર'"), 'Admin listing city edits must stay in Gandhinagar'],
   [rules.includes("request.resource.data.name == 'ગાંધીનગર'") && rules.includes('allow delete: if false;'), 'City catalog writes must preserve Gandhinagar-only launch and historical city docs'],
