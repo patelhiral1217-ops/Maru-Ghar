@@ -83,6 +83,16 @@ import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/
    catch(e){console.error(e);alert('પૂછપરછ મોકલી શકાઈ નથી: '+(e.code||e.message));}
  };
 
+ window.mgCreateOffer=async listing=>{
+   if(!currentUser||currentUser.isAnonymous){say('ઓફર મોકલવા પહેલાં ગ્રાહક એકાઉન્ટમાં લોગિન કરો.',true);$('customerAccount').scrollIntoView({behavior:'smooth'});return;}
+   const name=prompt('તમારું નામ લખો:');if(!name||name.trim().length<2)return;
+   const phone=prompt('તમારો મોબાઇલ નંબર લખો:');if(!phone||!/^[0-9+() -]{10,16}$/.test(phone.trim())){alert('યોગ્ય મોબાઇલ નંબર લખો.');return;}
+   const raw=prompt('તમારી ઓફર કેટલી છે? રકમ રૂપિયા માં લખો (ઉદાહરણ: 4500000):');if(raw===null)return;
+   const amount=Number(String(raw).replace(/[₹,\\s]/g,''));if(!Number.isSafeInteger(amount)||amount<1000||amount>1000000000){alert('ઓફરની યોગ્ય રકમ લખો (₹1,000 થી ₹100 કરોડ).');return;}
+   const message=(prompt('ઓફર અંગે વધારાની શરત અથવા નોંધ (વૈકલ્પિક):')||'').trim().slice(0,500);
+   try{await addDoc(collection(db,'enquiries'),{uid:currentUser.uid,listingId:String(listing.id),listingTitle:String(listing.title||listing.type||'પ્રોપર્ટી').slice(0,120),customerName:name.trim().slice(0,80),customerPhone:phone.trim(),message,status:'pending',kind:'offer',offerAmount:amount,createdAt:serverTimestamp()});alert('તમારી ₹'+amount.toLocaleString('en-IN')+' ની ઓફર એડમિનને મોકલાઈ છે. વેચનારની સ્વીકૃતિ સુધી આ ઓફર બાંયધરીરૂપ નથી.');}
+   catch(e){console.error(e);alert('ઓફર મોકલી શકાઈ નથી: '+(e.code||e.message));}
+ };
  window.mgCreateSiteVisit=async listing=>{
    if(!currentUser||currentUser.isAnonymous){say('મુલાકાત માટે ગ્રાહક એકાઉન્ટમાં લોગિન કરો.',true);$('customerAccount').scrollIntoView({behavior:'smooth'});return;}
    const name=prompt('તમારું નામ લખો:');if(!name||name.trim().length<2)return;
@@ -109,6 +119,16 @@ import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/
      const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
        const ta=a.createdAt?.toMillis?.()||0,tb=b.createdAt?.toMillis?.()||0;return tb-ta;
      });
+     // Owner dashboard summary uses only records the signed-in owner submitted.
+     const counts=rows.reduce((a,x)=>{const k=String(x.status||'pending');a[k]=(a[k]||0)+1;return a;},{});
+     const summary=document.createElement('div');
+     summary.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px';
+     [['કુલ લિસ્ટિંગ',rows.length],['મંજૂર',counts.approved||0],['પેન્ડિંગ',counts.pending||0],['નામંજૂર',counts.rejected||0]].forEach(([label,value])=>{
+       const tile=document.createElement('div');tile.style.cssText='padding:10px 8px;border:1px solid #d8c58f;border-radius:10px;background:linear-gradient(145deg,#fffdf7,#f4ead4);text-align:center';
+       const strong=document.createElement('strong');strong.style.cssText='display:block;font-size:20px;color:#173b30';strong.textContent=String(value);
+       const caption=document.createElement('small');caption.style.cssText='color:#59665f';caption.textContent=mgTr(label);tile.append(strong,caption);summary.append(tile);
+     });
+     box.append(summary);
      rows.forEach(item=>{
        const card=document.createElement('article');card.style.cssText='padding:12px;margin:8px 0;border:1px solid #e4d6b4;border-radius:11px;background:#fff';
        const heading=document.createElement('div');heading.style.cssText='font-weight:800;color:#173b30';heading.textContent=[item.type,item.purpose,item.location].filter(Boolean).join(' · ')||mgTr('પ્રોપર્ટી');card.append(heading);
