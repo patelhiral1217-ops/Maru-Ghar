@@ -53,8 +53,8 @@ function isSelectableCityName(value){
 }
 function mergeCities(extra){
   const source=Array.isArray(extra)?extra:[];
-  const allowed=source.find(c=>c&&String(c.name||'').trim()===LAUNCH_CITY);
-  return [[LAUNCH_CITY,allowed?.nameEn||'Gandhinagar']];
+  const allowed=source.filter(c=>c&&String(c.name||'').trim()===LAUNCH_CITY);
+  return [[LAUNCH_CITY,allowed[0]?.nameEn||'Gandhinagar']];
 }
 function applyCityOptions(extra){
   const source=Array.isArray(extra)?extra:[];
