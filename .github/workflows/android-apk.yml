@@ -8,6 +8,9 @@ on:
     tags: ['v*']
 permissions:
   contents: write
+concurrency:
+  group: maru-ghar-android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-24.04
