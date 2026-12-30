@@ -43,5 +43,5 @@ assert.equal(read('./assets/maru-ghar-backend.js'),read('./www/assets/maru-ghar-
 assert.equal(read('./assets/maru-ghar-smart-hub.js'),read('./www/assets/maru-ghar-smart-hub.js'),'www Smart Hub must match source');
 assert.equal(html,read('./www/index.html'),'www home page must match source');
 assert.ok(html.includes('mg-mobile-card-readable-layout-20261230'),'Phone property card layout fix is missing');
-assert.ok(html.includes('assets/maru-ghar-backend.js?v=20261230-ai1')&&html.includes('assets/maru-ghar-smart-hub.js?v=20261230-ai1'),'AI modules need fresh cache versions');
+assert.ok(html.includes('assets/maru-ghar-backend.js?v=20261230-ai2')&&html.includes('assets/maru-ghar-smart-hub.js?v=20261230-ai2'),'AI modules need fresh cache versions');
 console.log('MARU GHAR AI CHECK PASS — authenticated callable, server-only Gemini secret, approved Gandhinagar listing context, private-data exclusion, quota limit, UI bridge and www mirrors.');
