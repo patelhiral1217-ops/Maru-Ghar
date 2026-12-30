@@ -31,6 +31,7 @@ for(const id of ['mgAiToggle','mgAiPanel','mgAiQuestion','mgAiAsk','mgAiAnswer']
   assert.ok(smart.includes(id),`AI assistant UI control missing: ${id}`);
 }
 assert.ok(smart.includes('window.mgAskAi(question)'),'AI assistant UI does not invoke the backend');
+for(const phrase of ['પ્રોપર્ટી શોધો','ભલામણ મેળવો','ભાવની માહિતી']) assert.ok(smart.includes(phrase),`AI quick action missing: ${phrase}`);
 assert.ok(rules.includes('match /aiUsage/{uid}') && rules.includes('allow read, write: if false;'),'AI usage quota records must be server-only');
 assert.ok(!/AIza[A-Za-z0-9_-]{30,}/.test(backend+smart),'AI provider key must never be embedded in client code');
 for(const p of ['./functions/index.js','./assets/maru-ghar-backend.js','./assets/maru-ghar-smart-hub.js']) {
