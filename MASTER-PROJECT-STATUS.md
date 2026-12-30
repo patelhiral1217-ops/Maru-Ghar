@@ -859,3 +859,16 @@ No requirement in this section is considered complete merely because a source ma
   against the live Firebase project. Do not call the AI feature production-ready
   until that is completed.
 
+## 20. Android emulator smoke-test correction — 30 December 2026
+
+- Investigated the earlier emulator failures from the actual GitHub Actions log. The
+  emulator booted, but the `monkey` launcher hit repeated Android `meminfo` service
+  timeouts on the software-rendered Linux runner; the process check then failed.
+- Replaced the `monkey` launch with a direct `am start -W` of the Capacitor
+  `MainActivity`, added bounded install/launch timeouts, process retries and
+  logcat diagnostics on failure. Restored animation disabling, which was used by
+  an earlier successful emulator run.
+- This is a CI smoke-test reliability correction, not proof that the app itself
+  is crash-free. The new workflow must complete successfully before the Android
+  emulator check is considered passed.
+
