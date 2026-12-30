@@ -1748,5 +1748,10 @@ service cloud.firestore {
 
       allow delete: if isAdmin();
     }
+
+    // AI usage counters are server-only; clients cannot read or modify quota data.
+    match /aiUsage/{uid} {
+      allow read, write: if false;
+    }
   }
 }
