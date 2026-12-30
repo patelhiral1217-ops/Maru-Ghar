@@ -351,13 +351,12 @@ exports.maruGharAiAssistant = functions.runWith({
   // Supply only approved, public Gandhinagar listing fields. Never send owner
   // phone numbers, emails, private contacts, customer records or admin data.
   const snap = await db.collection('listings')
-    .where('status', '==', 'approved')
+    .where('city', '==', 'ગાંધીનગર')
     .limit(100)
     .get();
   const publicListings = snap.docs.map(doc => {
     const d = doc.data() || {};
-    const city = String(d.city || '').trim().toLowerCase();
-    if (!['ગાંધીનગર', 'gandhinagar'].includes(city)) return null;
+    if (d.status !== 'approved') return null;
     return {
       id: doc.id,
       title: String(d.title || d.type || 'પ્રોપર્ટી').slice(0, 100),
