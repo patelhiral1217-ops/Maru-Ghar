@@ -29,6 +29,7 @@ for(const [needle,msg] of [
 const fn=read('functions/index.js');
 for(const [needle,msg] of [
  ["exports.notifyAdminNewListing",'Admin new-listing notification function missing'],
+ ["exports.maruGharAiAssistant",'Secure customer AI assistant function missing'],
  ["exports.notifyPriceDrop",'Price-drop notification function missing'],
  ["exports.deleteMyAccount",'Account deletion callable function missing'],
  ["context.eventId",'Price-drop retry idempotency key missing'],
