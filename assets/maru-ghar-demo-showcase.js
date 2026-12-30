@@ -224,7 +224,7 @@
    const photoMarkup=photos.length>=2
     ? '<div class="photo mg-demo-search-pair"><div><img src="'+esc(photos[0])+'" alt="'+esc(p.title)+' ફોટો 1" loading="lazy" decoding="async"></div><div><img src="'+esc(photos[1])+'" alt="'+esc(p.title)+' ફોટો 2" loading="lazy" decoding="async"></div><span class="pill">DEMO</span><button type="button" class="mg-demo-search-more" aria-label="બધા ફોટા જુઓ">'+(photos.length>2?'+'+(photos.length-2)+' Photos':'બધા ફોટા જુઓ')+'</button></div>'
     : '<div class="photo">'+(photo?'<img src="'+esc(photo)+'" alt="'+esc(p.title)+'" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain">':'<span>🏠</span>')+'<span class="pill">DEMO</span></div>';
-   card.innerHTML=photoMarkup+'<div class="property-body"><div class="mg-demo-tag">ડેમો નમૂનો · ટેસ્ટ મિલકત</div><h3>'+esc(p.title)+'</h3><div class="loc">📍 '+esc(p.city)+' · '+esc(p.area)+'</div><div class="price">'+esc(p.price)+'</div><div class="details">'+esc(p.type)+' · '+esc(p.bhk||'')+' · '+esc(p.size||'')+'</div></div><div class="property-foot"><button class="btn" type="button">ડેમો મિલકતની સંપૂર્ણ વિગત જુઓ</button></div>';
+   card.innerHTML=photoMarkup+'<div class="property-body"><h3>'+esc(p.title)+'</h3><div class="loc">📍 '+esc(p.city)+' · '+esc(p.area)+'</div><div class="price">'+esc(p.price)+'</div><div class="details">'+esc(p.type)+' · '+esc(p.bhk||'')+' · '+esc(p.size||'')+'</div></div><div class="property-foot"><button class="btn" type="button">વિગત જુઓ</button></div>';
    const openDemo=()=>{location.href='index.html?demo-property='+encodeURIComponent(p.id)};
    card.querySelectorAll('button').forEach(button=>button.addEventListener('click',openDemo));
    grid.appendChild(card);
