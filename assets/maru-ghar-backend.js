@@ -2,6 +2,7 @@ import { firebaseConfig, cloudinaryConfig, isFirebaseConfigured, isCloudinaryCon
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, getDoc, doc, query, where, orderBy, limit, startAfter, addDoc, setDoc, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js';
 
 const form = document.getElementById('propertyForm');
 const statusBox = document.getElementById('formStatus');
@@ -486,7 +487,17 @@ async function init() {
       db=getFirestore(app);
       window.__mgOfflineCache='memory-fallback';
     }
-    auth=getAuth(app); liveMode=true;
+    auth=getAuth(app);
+    const aiFunctions=getFunctions(app);
+    const aiAssistant=httpsCallable(aiFunctions,'maruGharAiAssistant',{timeout:30000});
+    window.mgAskAi=async question=>{
+      const text=String(question||'').trim().slice(0,1200);
+      if(text.length<3)throw new Error('તમારો પ્રશ્ન થોડો વિગતવાર લખો.');
+      if(!auth.currentUser)await signInAnonymously(auth);
+      const result=await aiAssistant({question:text});
+      return String(result?.data?.answer||'');
+    };
+    liveMode=true;
     // Visible connectivity state; does not interrupt the page or clear cached listings.
     let networkNotice=document.getElementById('mgNetworkStatus');
     if(!networkNotice){
