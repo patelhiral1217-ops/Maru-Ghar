@@ -65,7 +65,7 @@
   catch(error){console.error('Maru Ghar AI assistant failed:',error);aiStatus.textContent=String(error?.message||w.failed).slice(0,220);}
   finally{aiAsk.disabled=false;}
  }
- root.querySelectorAll('[data-mg-ai-prompt]').forEach(button=>button.addEventListener('click',()=>{aiQuestion.value=button.dataset.mgAiPrompt||'';askAi();}));
+ root.querySelectorAll('[data-mg-ai-kind]').forEach(button=>button.addEventListener('click',()=>{aiQuestion.value=button.dataset.mgAiPrompt||'';askAi();}));
  aiAsk.addEventListener('click',askAi);
  aiQuestion.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askAi();}});
  window.addEventListener('mg-language-changed',applyAiLanguage);applyAiLanguage();
