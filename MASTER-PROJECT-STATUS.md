@@ -839,3 +839,23 @@ No requirement in this section is considered complete merely because a source ma
 - The first Windows check on head `077bb4591e4fe9040641e2de7d3c01db39d72a91` caught four untranslated text cases caused by the new Admin explanation. Added translations and broadened the Windows workflow triggers; this was a genuine test failure and is not being hidden.
 - Latest source/workflow head: `a26907fe0d2508c19544b2b9d5dc3778bdc41c68`. Windows validation/build is running again; Android build is queued. Do not mark this head green until both latest runs finish successfully.
 - No production deployment, Firestore data migration, or merge to `main` has been performed.
+
+## 19. AI assistant implementation — 30 December 2026
+
+- Added the customer-facing AI Help panel with quick actions for property search,
+  recommendations and asking-price comparisons.
+- Added the Firebase callable function `maruGharAiAssistant`, using the
+  server-side `GEMINI_API_KEY` secret. The browser never receives the provider
+  key. Only approved Gandhinagar listing fields are sent; owner contacts,
+  customer records and admin data are excluded.
+- Added server-side request cooldown and a 30-question daily limit per Firebase
+  user. Firestore rules deny client access to the `aiUsage` quota collection.
+- Added `ai-assistant-check.mjs` to the full npm test suite and added the AI
+  function to the Firebase deployment preflight.
+- Added `AI-SETUP-GUJARATI.md` with secure one-time secret configuration and
+  function deployment instructions.
+- **Not yet live:** the Firebase secret must be configured and the callable
+  function deployed, then real Gujarati/Hindi/English requests must be tested
+  against the live Firebase project. Do not call the AI feature production-ready
+  until that is completed.
+
