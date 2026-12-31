@@ -307,3 +307,112 @@ exports.adminSetCustomerDisabled = functions.https.onCall(async (data, context) 
   });
   return { ok: true, uid, disabled };
 });
+
+
+// Customer-facing AI assistant for Gandhinagar property discovery.
+// The Gemini API key is a Firebase Functions secret and is never shipped to the browser.
+exports.maruGharAiAssistant = functions.runWith({
+  secrets: ['GEMINI_API_KEY'],
+  timeoutSeconds: 60,
+  memory: '256MB'
+}).https.onCall(async (data, context) => {
+  if (!context.auth) {
+    throw new functions.https.HttpsError('unauthenticated', 'AI મદદ માટે સુરક્ષિત સેશન જરૂરી છે.');
+  }
+
+  const question = String(data?.question || '').trim().slice(0, 1200);
+  if (question.length < 3) {
+    throw new functions.https.HttpsError('invalid-argument', 'તમારો પ્રશ્ન થોડો વિગતવાર લખો.');
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new functions.https.HttpsError('failed-precondition', 'AI સેવા હજી સક્રિય નથી. Admin દ્વારા AI API secret ગોઠવવો જરૂરી છે.');
+  }
+
+  const db = admin.firestore();
+  const usageRef = db.collection('aiUsage').doc(context.auth.uid);
+  const now = Date.now();
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(usageRef);
+    const old = snap.exists ? snap.data() : {};
+    const lastAt = Number(old.lastAt || 0);
+    const day = new Date(now).toISOString().slice(0, 10);
+    const usedToday = old.day === day ? Number(old.usedToday || 0) : 0;
+    if (now - lastAt < 3500) {
+      throw new functions.https.HttpsError('resource-exhausted', 'થોડી ક્ષણ પછી ફરી AIને પૂછો.');
+    }
+    if (usedToday >= 30) {
+      throw new functions.https.HttpsError('resource-exhausted', 'આજની AI પ્રશ્ન મર્યાદા પૂરી થઈ છે. કાલે ફરી પ્રયાસ કરો.');
+    }
+    tx.set(usageRef, { lastAt: now, day, usedToday: usedToday + 1 }, { merge: true });
+  });
+
+  // Supply only approved, public Gandhinagar listing fields. Never send owner
+  // phone numbers, emails, private contacts, customer records or admin data.
+  const snap = await db.collection('listings')
+    .where('city', '==', 'ગાંધીનગર')
+    .limit(100)
+    .get();
+  const publicListings = snap.docs.map(doc => {
+    const d = doc.data() || {};
+    if (d.status !== 'approved') return null;
+    return {
+      id: doc.id,
+      title: String(d.title || d.type || 'પ્રોપર્ટી').slice(0, 100),
+      type: String(d.type || '').slice(0, 40),
+      purpose: String(d.purpose || '').slice(0, 30),
+      location: String(d.location || '').slice(0, 100),
+      price: String(d.price || '').slice(0, 40),
+      priceNum: Number(d.priceNum || 0) || null,
+      area: String(d.area || d.areaSqFt || '').slice(0, 40),
+      bedrooms: Number(d.bedrooms || d.bhk || 0) || null,
+      bathrooms: Number(d.bathrooms || 0) || null,
+      description: String(d.description || '').slice(0, 240)
+    };
+  }).filter(Boolean).slice(0, 40);
+
+  const prompt = [
+    'You are the MARU GHAR property assistant for Gandhinagar, Gujarat.',
+    'Reply in the same language as the user (Gujarati, Hindi or English).',
+    'Use only the public listing facts below. Never invent a property, price, location, size, availability or feature.',
+    'If there is no suitable listing, say that clearly. For recommendations, explain briefly why each supplied listing matches.',
+    'For price insights, describe only an indicative asking-price comparison from supplied listings; never claim a certified valuation.',
+    'Do not provide legal/title guarantees, loan approval guarantees or investment guarantees.',
+    'Never request or reveal owner phone numbers, email addresses or private customer information.',
+    'Keep the answer concise, helpful and easy to read on a mobile phone.',
+    'PUBLIC GANDHINAGAR LISTINGS (JSON):',
+    JSON.stringify(publicListings),
+    'USER QUESTION:',
+    question
+  ].join('\n\n');
+
+  let response;
+  try {
+    response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.25, maxOutputTokens: 700 }
+      }),
+      signal: AbortSignal.timeout(25000)
+    });
+  } catch (error) {
+    console.error('Maru Ghar AI request failed:', error);
+    throw new functions.https.HttpsError('unavailable', 'AI સેવા સાથે જોડાઈ શકાઈ નથી. થોડી વાર પછી ફરી પ્રયાસ કરો.');
+  }
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    console.error('Maru Ghar AI provider returned an error:', response.status, result?.error?.status || '');
+    throw new functions.https.HttpsError('unavailable', 'AI જવાબ આપી શક્યું નથી. થોડી વાર પછી ફરી પ્રયાસ કરો.');
+  }
+  const answer = (result?.candidates?.[0]?.content?.parts || [])
+    .map(part => typeof part.text === 'string' ? part.text : '')
+    .join('\n').trim().slice(0, 5000);
+  if (!answer) {
+    throw new functions.https.HttpsError('unavailable', 'AI તરફથી ખાલી જવાબ મળ્યો. ફરી પ્રયાસ કરો.');
+  }
+  return { answer, listingCount: publicListings.length };
+});

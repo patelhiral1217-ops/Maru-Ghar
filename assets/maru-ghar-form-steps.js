@@ -6,30 +6,14 @@
   const submit=document.getElementById('submitListingBtn'),status=document.getElementById('formStatus');
   const nodes=[...grid.children].filter(n=>n!==submit&&n!==status);
   const byName=name=>nodes.find(n=>n.matches?.(`[name="${name}"]`)||n.querySelector?.(`[name="${name}"]`));
+  // Group related fields into five short sections instead of forcing one field per screen.
+  // Keep every existing field and its required/optional validation unchanged.
   const configs=[
-   {title:'તમારું નામ',names:['ownerName']},
-   {title:'લિસ્ટિંગ કોણ કરે છે?',names:['ownerType']},
-   {title:'મોબાઇલ નંબર',names:['ownerPhone']},
-   {title:'વિસ્તાર / સેક્ટર',names:['location']},
-   {title:'શહેર પસંદ કરો',names:['city']},
-   {title:'પ્રોપર્ટીનો પ્રકાર',names:['type']},
-   {title:'ભાડે કે વેચાણ?',names:['purpose']},
-   {title:'BHK પસંદ કરો',names:['bhk']},
-   {title:'અંદાજિત કિંમત / ભાડું',names:['price']},
-   {title:'નકશાની લિંક (વૈકલ્પિક)',names:['mapLink']},
-   {title:'ક્ષેત્રફળ (વૈકલ્પિક)',names:['areaSqft']},
-   {title:'માળ (વૈકલ્પિક)',names:['floor']},
-   {title:'ફર્નિચર (વૈકલ્પિક)',names:['furnishing']},
-   {title:'પાર્કિંગ (વૈકલ્પિક)',names:['parking']},
-   {title:'ડિપોઝિટ (વૈકલ્પિક)',names:['deposit']},
-   {title:'ભાવ (ફિલ્ટર માટે, વૈકલ્પિક)',names:['priceNum']},
-   {title:'સ્કીમનું નામ (વૈકલ્પિક)',names:['offerTitle'],includeOfferHeading:true},
-   {title:'સ્કીમ ક્યાં સુધી (વૈકલ્પિક)',names:['offerUntil']},
-   {title:'સ્કીમની વિગત (વૈકલ્પિક)',names:['offerText']},
-   {title:'પ્રોપર્ટીની વધુ માહિતી',names:['description']},
-   {title:'માલિકીની સંમતિ',names:['ownerConsent']},
-   {title:'પ્રોપર્ટીના ફોટા',names:['photos']},
-   {title:'પ્રોપર્ટીનો વિડિયો (વૈકલ્પિક)',names:['videos']}
+   {title:'1. સંપર્ક અને માલિકની વિગતો',names:['ownerName','ownerType','ownerPhone']},
+   {title:'2. સ્થળ અને પ્રોપર્ટીનો પ્રકાર',names:['location','city','type','purpose']},
+   {title:'3. કિંમત અને પ્રોપર્ટીની સુવિધાઓ',names:['bhk','price','mapLink','areaSqft','floor','furnishing','parking','deposit','priceNum']},
+   {title:'4. વર્ણન અને ઓફર (વૈકલ્પિક વિગતો)',names:['description','offerTitle','offerUntil','offerText'],includeOfferHeading:true},
+   {title:'5. સંમતિ અને ફોટા / વિડિયો',names:['ownerConsent','photos','videos']}
   ];
   const assigned=new Set(),steps=[];
   const getName=node=>{const c=node.matches?.('input,select,textarea')?node:node.querySelector?.('input,select,textarea');return c?.name||'';};

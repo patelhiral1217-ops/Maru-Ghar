@@ -14,7 +14,7 @@ window.MG_I18N_DICTIONARY={
   "ગ્રાહકો જોવા માટે ઉપરનું બટન દબાવો.":{"hi":"ग्राहक देखने के लिए ऊपर दिया गया बटन दबाएँ।","en":"Press the button above to view customers."},
   "શોધો…":{"hi":"खोजें…","en":"Search…"},
 
-  "ગાંધીનગરથી સમગ્ર ગુજરાત સુધી":{"hi":"गांधीनगर से पूरे गुजरात तक","en":"From Gandhinagar across Gujarat"},
+  "ગાંધીનગરમાં પ્રોપર્ટી શોધો":{"hi":"गांधीनगर से पूरे गुजरात तक","en":"From Gandhinagar in Gandhinagar"},
   "મારૂ ઘર સપનાનું ઘર":{"hi":"मेरा घर, सपनों का घर","en":"Maru Ghar – A Home of Dreams"},
   "તમારી પ્રોપર્ટીનું એક સરનામું":{"hi":"आपकी प्रॉपर्टी का एक पता","en":"One address for your property"},
   "મારું ઘર એપ":{"hi":"मेरा घर ऐप","en":"Maru Ghar App"},
@@ -34,7 +34,7 @@ window.MG_I18N_DICTIONARY={
   "યોગ્ય રકમ, વ્યાજ અને વર્ષ લખો.":{"hi":"सही राशि, ब्याज और वर्ष लिखें।","en":"Enter a valid amount, interest and years."},
   "📍 નકશા પર જુઓ":{"hi":"📍 नक्शे पर देखें","en":"📍 View on map"},
   "ઘર ખરીદવા માટે લોનનો માસિક હપ્તો જાણો":{"hi":"घर खरीदने के लिए लोन की मासिक किस्त जानें","en":"Know your monthly loan instalment for buying a home"},
-  "આખા ગુજરાતમાં ઘર, ફ્લેટ, દુકાન, પ્લોટ, ઓફિસ અને પી.જી. સરળતાથી શોધો.":{"hi":"पूरे गुजरात में घर, फ्लैट, दुकान, प्लॉट, ऑफिस और पी.जी. आसानी से खोजें।","en":"Find houses, flats, shops, plots, offices and PGs easily across Gujarat."},
+  "ગાંધીનગરમાં ઘર, ફ્લેટ, દુકાન, પ્લોટ, ઓફિસ અને પી.જી. સરળતાથી શોધો.":{"hi":"गांधीनगर में घर, फ्लैट, दुकान, प्लॉट, ऑफिस और पी.जी. आसानी से खोजें।","en":"Find houses, flats, shops, plots, offices and PGs easily in Gandhinagar."},
   "EMI ગણતરી":{"hi":"EMI गणना","en":"EMI Calculator"},
   "લોનની રકમ (₹)":{"hi":"लोन की राशि (₹)","en":"Loan amount (₹)"},
   "વ્યાજ દર (% વાર્ષિક)":{"hi":"ब्याज दर (% वार्षिक)","en":"Interest rate (% per year)"},
@@ -187,7 +187,7 @@ window.MG_I18N_DICTIONARY={
   "ફોટો મોટો જુઓ":{"hi":"फोटो बड़ा देखें","en":"View larger photo"},
   "પ્રોપર્ટી":{"hi":"प्रॉपर्टी","en":"Property"},
   "હાલ મંજૂર થયેલી પ્રોપર્ટી ઉપલબ્ધ નથી. માલિકની લિસ્ટિંગ એડમિન મંજૂરી પછી અહીં દેખાશે.":{"hi":"अभी स्वीकृत प्रॉपर्टी उपलब्ध नहीं है। मालिक की लिस्टिंग एडमिन की स्वीकृति के बाद यहाँ दिखेगी।","en":"No approved properties are available right now. Owner listings will appear here after admin approval."},
-  "આ શહેરમાં હાલ મંજૂર પ્રોપર્ટી ઉપલબ્ધ નથી. બીજું શહેર કે \"આખું ગુજરાત\" પસંદ કરો.":{"hi":"इस शहर में अभी स्वीकृत प्रॉपर्टी उपलब्ध नहीं है। दूसरा शहर या \"पूरा गुजरात\" चुनें।","en":"No approved properties in this city right now. Choose another city or \"All Gujarat\"."},
+  "હાલ ગાંધીનગરમાં મંજૂર પ્રોપર્ટી ઉપલબ્ધ નથી. થોડા સમય પછી ફરી તપાસો.":{"hi":"इस शहर में अभी स्वीकृत प्रॉपर्टी उपलब्ध नहीं है। दूसरा शहर या \"पूरा गुजरात\" चुनें।","en":"No approved properties in this city right now. Choose another city or \"Gandhinagar\"."},
   "નમસ્તે, મને":{"hi":"नमस्ते, मुझे","en":"Hello, I need information about"},
   "વિશે માહિતી જોઈએ.":{"hi":"के बारे में जानकारी चाहिए।","en":"."},
   "શહેર:":{"hi":"शहर:","en":"City:"},
@@ -450,9 +450,9 @@ window.MG_I18N_DICTIONARY={
     "hi": "यहाँ खोजें।",
     "en": "Find it here."
   },
-  "ગાંધીનગર સહિત આખા ગુજરાતમાં ઘર, ફ્લેટ, દુકાન, પ્લોટ, ઓફિસ, વેરહાઉસ અને પી.જી. શોધો — પ્રીમિયમ બિલ્ડિંગ અને પ્રોપર્ટીના વાસ્તવિક ફોટો-લુક સાથે.": {
-    "hi": "गांधीनगर सहित पूरे गुजरात में घर, फ्लैट, दुकान, प्लॉट, ऑफिस, वेयरहाउस और PG खोजें।",
-    "en": "Find homes, flats, shops, plots, offices, warehouses and PGs across Gujarat, including Gandhinagar."
+  "ગાંધીનગરમાં ઘર, ફ્લેટ, દુકાન, પ્લોટ, ઓફિસ, વેરહાઉસ અને પી.જી. શોધો — પ્રીમિયમ બિલ્ડિંગ અને પ્રોપર્ટીના વાસ્તવિક ફોટો-લુક સાથે.": {
+    "hi": "गांधीनगर सहित गांधीनगर में घर, फ्लैट, दुकान, प्लॉट, ऑफिस, वेयरहाउस और PG खोजें।",
+    "en": "Find homes, flats, shops, plots, offices, warehouses and PGs in Gandhinagar."
   },
   "તમારી પ્રોપર્ટી શોધો": {
     "hi": "अपनी प्रॉपर्टी खोजें",
@@ -474,9 +474,9 @@ window.MG_I18N_DICTIONARY={
     "hi": "वेयरहाउस",
     "en": "Warehouse"
   },
-  "આખું ગુજરાત": {
+  "ગાંધીનગર": {
     "hi": "पूरा गुजरात",
-    "en": "Across Gujarat"
+    "en": "Gandhinagar"
   },
   "નોંધ: મંજૂર થયેલી વાસ્તવિક લિસ્ટિંગ અહીં દેખાશે.": {
     "hi": "नोट: यहाँ स्वीकृत वास्तविक लिस्टिंग दिखाई देंगी।",
@@ -2443,7 +2443,11 @@ window.MG_I18N_DICTIONARY={
   "નીચેનો સંદેશ — ગુજરાતી":{"hi":"नीचे का संदेश — गुजराती","en":"Message — Gujarati"},
   "નીચેનો સંદેશ — હિન્દી":{"hi":"नीचे का संदेश — हिंदी","en":"Message — Hindi"},
   "ફોટો 1 URL":{"hi":"फोटो 1 URL","en":"Photo 1 URL"},
-  "ફોટો 2 URL":{"hi":"फोटो 2 URL","en":"Photo 2 URL"}
+  "ફોટો 2 URL":{"hi":"फोटो 2 URL","en":"Photo 2 URL"},
+
+  "શહેર અને વિસ્તારો":{"hi":"शहर और क्षेत्र","en":"City and Areas"},
+  "હાલની શરૂઆત માત્ર ગાંધીનગરથી છે. અન્ય શહેરોના જૂના રેકોર્ડ સુરક્ષિત રહેશે, પરંતુ હાલની વેબસાઇટ અને APKમાં શહેર તરીકે બતાવવામાં નહીં આવે. ગાંધીનગરના વિસ્તારો અહીંથી ઉમેરો અથવા સુધારો.":{"hi":"फिलहाल शुरुआत केवल गांधीनगर से है। अन्य शहरों के पुराने रिकॉर्ड सुरक्षित रहेंगे, लेकिन अभी वेबसाइट और APK में शहर के रूप में नहीं दिखाए जाएँगे। यहाँ से गांधीनगर के क्षेत्र जोड़ें या बदलें।","en":"The launch currently covers Gandhinagar only. Existing records for other cities will be preserved but won't be shown as cities on the website or APK. Add or update Gandhinagar areas here."},
+  "ગાંધીનગરમાં પ્રોપર્ટી શોધો":{"hi":"गांधीनगर में प्रॉपर्टी खोजें","en":"Find properties in Gandhinagar"}
 };
 
 Object.assign(window.MG_I18N_DICTIONARY,{
@@ -2475,9 +2479,31 @@ Object.assign(window.MG_I18N_DICTIONARY,{
 /* City and area administration labels: keep all three UI languages complete. */
 Object.assign(window.MG_I18N_DICTIONARY,{
 "શહેરો અને વિસ્તારો":{"hi":"शहर और क्षेत्र","en":"Cities and Areas"},
-"શરૂઆતમાં અમદાવાદ અને ગાંધીનગર રહેશે. અહીંથી નવા શહેરો અને દરેક શહેરના વિસ્તારો ઉમેરો અથવા કાઢી શકો છો. ફેરફાર વેબસાઇટ અને APK બંનેમાં લાગુ થશે.":{"hi":"शुरुआत में अहमदाबाद और गांधीनगर रहेंगे। यहाँ से नए शहर और हर शहर के क्षेत्र जोड़ें या हटाएँ। बदलाव वेबसाइट और APK दोनों पर लागू होंगे।","en":"Ahmedabad and Gandhinagar will be available initially. Add or remove cities and their areas here. Changes apply to both the website and APK."},
+"હાલની શરૂઆત માત્ર ગાંધીનગરથી છે. અન્ય શહેરોના જૂના રેકોર્ડ સુરક્ષિત રહેશે, પરંતુ હાલની વેબસાઇટ અને APKમાં શહેર તરીકે બતાવવામાં નહીં આવે. ગાંધીનગરના વિસ્તારો અહીંથી ઉમેરો અથવા સુધારો.":{"hi":"शुरुआत में अहमदाबाद और गांधीनगर रहेंगे। यहाँ से नए शहर और हर शहर के क्षेत्र जोड़ें या हटाएँ। बदलाव वेबसाइट और APK दोनों पर लागू होंगे।","en":"Only Gandhinagar is enabled for the current launch. Existing records for other cities are preserved; manage Gandhinagar areas here."},
 "વિસ્તાર ઉમેરવા માટે શહેર પસંદ કરો":{"hi":"क्षेत्र जोड़ने के लिए शहर चुनें","en":"Select a city to add an area"},
 "નવા વિસ્તારનું નામ":{"hi":"नए क्षेत्र का नाम","en":"New area name"},
 "વિસ્તાર ઉમેરો":{"hi":"क्षेत्र जोड़ें","en":"Add Area"},
 "જેમ કે કુડાસણ / સેક્ટર 21":{"hi":"जैसे कुडासण / सेक्टर 21","en":"e.g. Kudasan / Sector 21"}
+});
+
+
+/* Property Shorts rail labels. */
+Object.assign(window.MG_I18N_DICTIONARY,{
+  "મિલકતના વિડિયો અહીંથી જુઓ":{"hi":"यहाँ से प्रॉपर्टी के वीडियो देखें","en":"Watch property videos here"},
+  "આડા સ્વાઇપ કરો":{"hi":"आड़ा स्वाइप करें","en":"Swipe horizontally"}
+});
+
+
+/* Gallery preview and Shorts accessibility labels. */
+Object.assign(window.MG_I18N_DICTIONARY,{
+  "બે પ્રોપર્ટી ફોટા":{"hi":"दो प्रॉपर्टी फोटो","en":"Two property photos"},
+  "બધા ફોટા જુઓ":{"hi":"सभी फोटो देखें","en":"View all photos"},
+  "પ્રોપર્ટી વિડિયો":{"hi":"प्रॉपर्टी वीडियो","en":"Property videos"}
+});
+
+/* Demo sample management labels — keep the admin controls available in all UI languages. */
+Object.assign(window.MG_I18N_DICTIONARY,{
+  "🏠 ડેમો પ્રોપર્ટી મેનેજમેન્ટ":{"hi":"🏠 डेमो प्रॉपर्टी प्रबंधन","en":"🏠 Demo Property Management"},
+  "આ નમૂનાની પ્રોપર્ટી છે, ગ્રાહકની સાચી લિસ્ટિંગ નથી. અહીંથી કોઈ ડેમો કાર્ડ છુપાવો અથવા ફરી જાહેર કરો. સાચી ગ્રાહક લિસ્ટિંગને આ નિયંત્રણ સ્પર્શતું નથી.":{"hi":"यह नमूना प्रॉपर्टी है, ग्राहक की असली लिस्टिंग नहीं। यहाँ से डेमो कार्ड छिपाएँ या फिर से दिखाएँ। यह नियंत्रण ग्राहक की असली लिस्टिंग को प्रभावित नहीं करता।","en":"These are sample properties, not real customer listings. Hide or show demo cards here. This control does not affect real customer listings."},
+  "ડેમો સેટિંગ્સ લોડ થઈ રહી છે…":{"hi":"डेमो सेटिंग्स लोड हो रही हैं…","en":"Loading demo settings…"}
 });

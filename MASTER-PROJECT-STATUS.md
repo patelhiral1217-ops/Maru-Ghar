@@ -647,3 +647,255 @@ Master Admin checks (14/14); and Chromium swipe assertions for demo/live galleri
 **Completion rule:** do not mark Maru Ghar fully complete until the above live
 service and physical-device checks are completed. A passing CI run is not equivalent
 to a complete mobile/Firebase end-to-end acceptance test.
+
+---
+
+## 17. Current audit — 28 December 2026 (PR #103)
+
+This is the newest audit snapshot. It supersedes earlier branch/PR/build statements where they conflict.
+
+### Source and live deployment state
+
+- Working branch: `work/maru-gallery-two-photo-shorts-2026-12-28`.
+- Pull request: #103, open Draft, mergeable; **not merged**.
+- At audit time the branch was 40 commits ahead of `main`, 0 behind.
+- Latest live `main` commit observed: `ea70474ec01c1bd98999490348d8c3aeda61304a`.
+- Firebase Hosting deployment run `49813867986` completed successfully on 16 December 2026. It rebuilt `www/`, ran the full validation suite, deployed Hosting, Firestore security rules and Firestore indexes.
+- Cloud Functions deployment was **skipped** by that deployment. The workflow requires repository variable `DEPLOY_CLOUD_FUNCTIONS=true` and Cloudinary server credentials before it will deploy Functions.
+- The current PR's two-photo gallery, Shorts and Android/Windows workflow changes are **not live** until the owner approves merge and a deployment occurs.
+
+### Present in source and covered by automated checks
+
+| Feature | Source/test evidence | Verification level |
+|---|---|---|
+| Two side-by-side property photo previews; `+N Photos` entry into full gallery | `two-photo-gallery-check.mjs`; live + demo renderer markers | Static regression assertions |
+| Full gallery counter, next/previous, swipe integration | `swipe-check.mjs`, `two-photo-gallery-check.mjs` | Automated Chromium/Playwright |
+| Separate horizontal Shorts rail from approved listing videos | `shorts-feed-check.mjs`; video controls and property navigation markers | Static regression assertions |
+| Price ₹1,000–₹50 crore; square-metre and media filters | `discovery-check.mjs` | Static regression assertions |
+| Saved searches and comparison of up to 3 listings | `discovery-check.mjs` | Static regression assertions |
+| Recently viewed properties | `smoke-check.mjs` | Static regression assertions |
+| Customer registration/login/logout and owner-only listing view | `customer-auth-check.mjs`, Firestore rule checks | Static only; live account flow not tested |
+| Listing approval/review, private contact storage, media cleanup markers | Admin source + `smoke-check.mjs` | Static only; live admin workflow not tested |
+| Verification evidence/audit history | `verification-audit-check.mjs` | Static regression assertions |
+| Maps, WhatsApp and Indian phone normalization | `maps-whatsapp-check.mjs` | Local function/static tests |
+| Notifications and price-drop targeting | `notifications-audit-check.mjs`; scheduled GitHub worker | Static checks + scheduled worker runs; real device push not proven |
+| Admin reports, city/purpose/date filters, CSV/PDF markers | `smoke-check.mjs` | Static regression assertions |
+| Gujarati/Hindi/English translations | i18n structure, coverage and DOM checks | Automated tests |
+| Firestore security rules and deploy preflight | `final-firestore-rules-check.mjs`, `firebase-deploy-preflight.mjs` | Static only; last live rules deploy was 16 Dec |
+| Windows installer packaging | Windows workflow | GitHub Actions build passed; physical PC install not tested |
+
+### Important build correction
+
+The Android build log from run `52310891540` explicitly executed the **TEST debug-key fallback** because the GitHub Actions release-signing secrets were absent. Therefore the APK/AAB from that run are test-only and are not a permanent, upgrade-compatible Play Store release. Earlier wording that called those files Release-certificate-signed was incorrect.
+
+The Android workflow has now been changed to:
+- produce a clearly named test-only APK/AAB when release signing secrets are absent;
+- publish a release APK/AAB only when the configured release keystore, password and alias are present;
+- run an API 35 Android emulator install/launch smoke test;
+- never upload a debug-key artifact under a misleading release name.
+
+Required repository Actions secrets (set by the repository owner in GitHub Settings; never paste secret values into chat): `MARU_KEYSTORE_BASE64`, `MARU_KEYSTORE_PASSWORD`, `MARU_KEY_ALIAS`.
+
+### Remaining work — do not mark complete until all are checked
+
+1. **Android signing:** owner configures the three release signing secrets. Re-run the Android workflow and verify the APK certificate fingerprint matches the owner's permanent keystore; verify AAB signature too.
+2. **Android emulator:** latest workflow must finish; confirm install, launch and process check succeed on API 35.
+3. **Physical Android phone:** install the test/release build as appropriate; test sign-in, listing feed, two-photo cards, 14+ photo gallery, left/right photo swipe, vertical page scroll, Shorts playback, upload, contact and app resume.
+4. **Windows PC:** install the generated NSIS EXE, launch it, check login, property browsing, photo/video playback, add/edit/delete flows and uninstall/reinstall.
+5. **Live Firebase end-to-end:** with authorized test accounts, verify customer registration/login, owner listing submission, pending → admin approve/reject, private contact visibility, favourites, saved search, comparison, owner status and permanent deletion.
+6. **Live Cloudinary end-to-end:** confirm the configured image/video unsigned presets exist and have the intended size/type restrictions; upload real test photo/video; verify gallery/Shorts rendering; delete a listing and confirm its media is removed or any cleanup failure is reported.
+7. **Cloud Functions:** latest Hosting deploy skipped Functions. Verify deployed callable/trigger functions (especially account deletion and media cleanup) exist and work. Deploy only after confirming Firebase plan, secrets and the required owner approval.
+8. **Firebase Auth/notifications:** verify enabled sign-in providers and authorized domains; test FCM/VAPID and actual notification delivery on Android. Scheduled free-worker runs alone do not prove device push delivery.
+9. **Visual acceptance:** compare the live mobile/desktop screens with the owner's Housing.com reference screenshots while retaining MARU GHAR logo, green/gold palette and existing UI. Confirm images/video are not cropped in the main viewer; thumbnail crops are expected.
+10. **Release/deployment:** after owner approval only, merge PR #103, deploy Hosting/rules/indexes as required, re-check live site, and create a fresh source backup with checksum. No production merge/deploy has been done for PR #103.
+
+### Current CI state at this snapshot
+
+PR head at audit time: `884f5381b450166cc5321ebb6565a8fb03f1e711`. Quality, validation, Windows and Android workflows were running; their final conclusions must be checked before calling the head green.
+
+## 18. Recovered requirements and follow-up work — 28 December 2026
+
+The user's earlier conversations were searched again. These are binding requirements in addition to section 17:
+
+### Preserve and launch requirements
+- Keep MARU GHAR's current logo/symbol, green/gold palette, layout and existing behavior. Do not redesign the established app while adding improvements.
+- Customer-first launch: website + Android app for customers to browse, search, view full property media, submit property listings, and contact owners. Play Store release can come later.
+- Keep Android and Windows/PC support; the admin dashboard must not be exposed to ordinary users on their phones.
+- The public app's admin entry remains discreet; a signed-in account must match the fixed authorized admin UID. Firestore rules must independently enforce the same authorization.
+
+### Property browsing / media
+- Two photos visible side-by-side on each listing card, with all additional photos reachable from the gallery.
+- Full-resolution/whole-frame property photos and videos (no unintended crop in the main viewer); photo count and full gallery controls.
+- Swipe media left/right and scroll the property feed up/down; support touch on phones and drag/mouse on PC.
+- Separate horizontal Shorts/video discovery section using only videos from approved live property listings; playback controls and navigation to the originating listing.
+- Keep property feed fast when there are many listings; pagination and responsive card rendering.
+
+### Listing form / listing operations
+- Keep genuinely required details required (owner name, phone, location, city, property type, purpose and consent); optional details must not block submission.
+- Reduce form fatigue: group into short guided steps, remove only redundant/unnecessary fields while retaining useful optional property details and photo/video uploads.
+- User specifically reported the old add form was long and moved down too much; test the form on a narrow phone viewport.
+- Property creation should appear promptly after successful admin approval; no unexplained multi-minute stale results.
+- Admin must be able to permanently delete a listing; deletion must also clean associated private contact and Cloudinary photo/video assets. Cleanup errors must be visible/retriable, not silently swallowed.
+- Previously reported demo listing remained after attempting deletion from admin. Identify whether it is a hard-coded demo showcase or a Firestore listing, and provide a separate, safe way to hide/remove demo-only content without deleting live user listings.
+- Owner's submitted property should remain private/pending until admin review; approved property becomes public.
+- Maintain owner contact privacy; public listing documents must not expose owner phone.
+
+### Admin and security
+- Admin page/dashboard must not be accessible to ordinary customer accounts or simply by opening its URL on any phone. Keep the admin login path discreet, verify fixed authorized UID in client and Firestore rules, and test with a normal customer account on a second device/browser.
+- Verify all admin CRUD/review/report tools are functional against live Firebase, not merely visible in the source.
+- Verify the admin panel and public app on phones and PC without altering the existing brand design.
+
+### New code change in this audit
+- Found a five-minute cached-first-page path that returned early without fetching fresh Firestore listings. This could explain why a newly approved listing took too long to appear.
+- Updated `assets/maru-ghar-backend.js` to render the cached preview immediately, then fetch Firestore and replace the preview with fresh server data (clearing old cards/Shorts first to avoid duplicates).
+- Added `listing-cache-refresh-check.mjs` to the full `npm test` suite. The new check verifies cached display does not short-circuit the network refresh and fresh data replaces the cached preview.
+- This change is on the isolated PR branch only; CI is running. It has not been deployed to the live website/app yet.
+
+### Remaining work (expanded; do not close until evidence exists)
+
+A. Source/UI completion
+1. Review every earlier requested feature against source and the supplied Housing.com references; verify full media, 2-photo cards, horizontal/vertical gestures, Shorts, filters and responsive behavior on both form factors.
+2. Finish phone-friendly short steps for property submission; preserve optional data and media uploads while reducing unnecessary scrolling.
+3. Reproduce the reported demo deletion case and identify the exact demo source; do not delete live user listings as a workaround.
+4. Ensure listing submit/approval invalidates stale cache or refreshes promptly; verify the new cache regression test and real Firestore path.
+5. Ensure admin delete confirms permanent removal, removes private contact and requests Cloudinary cleanup; surface cleanup failure and provide retry/reconciliation.
+6. Verify admin route privacy using an ordinary account and direct URL, on another phone/browser.
+
+B. Live service validation (requires owner-controlled Firebase/Cloudinary environment and test accounts)
+7. Customer signup/login/logout and password recovery.
+8. Create listing with required fields only; verify optional fields can be blank; upload multiple photos and video; confirm pending state.
+9. Admin approve/reject/edit/verify, reports, city filters and permanent delete; confirm public state updates promptly.
+10. Cloudinary upload limits/presets for image/video; full-size display; deletion and cleanup function success.
+11. Firestore rules, indexes, owner contact privacy, user/owner access and admin-only authorization.
+12. Cloud Functions deployment/operation, including deleteListingMedia and account deletion; last known Hosting deploy skipped Functions.
+13. FCM/VAPID actual push delivery on Android; scheduled worker alone is insufficient evidence.
+
+C. Device, release and launch
+14. Permanent Android signing secrets must be configured by repository owner; build and fingerprint-check signed APK/AAB against the known permanent keystore. Do not present TEST-key artifacts as release builds.
+15. Complete API 35 emulator install/launch smoke test.
+16. Physical Android phone: browse/search, card swipe, full photo/video, Shorts, listing form, upload, login/contact, admin denial, offline/resume.
+17. Windows EXE: install, launch, sign-in, browse/search, media, listing submission, admin access restriction, uninstall/reinstall.
+18. Visual acceptance against supplied Housing.com screenshots, while preserving MARU GHAR design.
+19. Owner approval before merging PR #103; then deploy Hosting/rules/indexes/functions as separately approved, test production, and create verified source backup/checksum.
+
+No requirement in this section is considered complete merely because a source marker or static test exists. Record evidence level (static, automated browser, emulator, physical device, live service) separately.
+
+## 19. Follow-up audit — 28 December 2026
+
+- Latest isolated branch head: `0b54073fd2526f5083e9e6c8477f608b77ce8473`.
+- Latest PR #103 remains Draft, open and not merged. Production Hosting/data are not changed by this PR.
+- On the preceding head `4cc534d438afe238df961f09fbea0529f4547ccf`, Quality Checks, Validate Changes and Windows EXE build passed. Android APK/AAB compilation and signing step passed, but API 35 emulator install/launch was still running at the time of the check.
+- A Windows installer artifact was generated (about 114 MB); it has not been installed on a physical Windows PC.
+- The latest form wizard was reduced from 23 single-field steps to five grouped sections: contact, location/type, price/features, description/offers, consent/media. No form fields or validation requirements were removed or changed. New CI runs are queued/running for this update.
+- **Demo deletion issue remains open:** the showcase uses built-in hard-coded sample cards and reads `settings/demoShowcase.hiddenIds`, but the admin UI currently has no management control for those IDs. Deleting a Firestore listing cannot delete a built-in sample card. Add a clear admin-only hide/restore control for demo samples and verify public refresh; do not delete real listings.
+- **Important visual issue to verify:** demo showcase CSS and full-page detail styles contain different `object-fit` declarations; the main media viewer must remain `contain` while small card thumbnails may use crop. Validate on phone/desktop.
+- Remaining live and device checks remain as listed in sections 17–18. Do not claim complete from static source markers alone.
+
+## 20. Form wizard regression correction — 28 December 2026
+
+- Grouped the listing wizard into five meaningful sections without deleting optional fields or changing required-field rules.
+- First CI attempt correctly caught an outdated `i18n-check.mjs` assertion that expected each field to be a separate wizard step. Updated the regression assertion to validate the five new groups instead.
+- New head: `035980b7a24757d86fc05aa6babf93a74bfd0819`. Quality, validation, Windows and Android workflows have been queued for this exact head. Do not treat the form change as verified until these runs finish successfully.
+
+## 21. Demo listing controls + latest cache refresh — 28 December 2026
+
+- Added a dedicated Admin Panel section, visible only after the existing hard-coded ADMIN_UID authentication check, to hide or restore each of the 10 built-in demo samples.
+- Visibility is stored in `settings/demoShowcase.hiddenIds`. Existing Firestore rules already permit writes to `settings/*` only for the configured admin UID; public visitors can read the setting. No customer property records are changed or deleted.
+- Added smoke regression assertions for the Admin controls and for the public demo renderer consuming the shared hidden-ID setting.
+- Synced `www/admin.html` with `admin.html` so the packaged web build includes the control.
+- The latest backend change also removes the cached-listing early return: it paints cached cards immediately and then fetches fresh Firestore results, preventing stale cache from blocking newly approved listings. Added `listing-cache-refresh-check.mjs` to the npm test suite.
+- Latest source head at this audit: `9eda3ae143f022e892b3e42375dd61320314add7`. Android push build is queued; run full PR checks and confirm smoke tests before treating these changes as verified.
+- Demo hide/restore changes only public display state; it does not erase hard-coded sample data or affect actual customer listings. This is intentional and reversible.
+
+
+## 22. Gandhinagar-only demo scope correction — 28 December 2026
+
+- The latest scope audit found built-in demo showcase records for Ahmedabad and Kalol, despite the current launch being Gandhinagar-only.
+- The public demo renderer now filters its sample list to Gandhinagar before rendering; out-of-scope samples are not shown to customers.
+- Added `demo-gandhinagar-scope-check.mjs` to the full `npm test` suite to guard this boundary.
+- This only affects built-in demo cards. It does not delete, rewrite, or migrate customer listings in Firestore.
+- New source head: `31510325781f6f6dff76f68e6f690b665d9beb1c`. Re-run and verify all PR CI workflows for this exact head before merge.
+
+
+## 23. Enforce Gandhinagar-only live app scope — 28 December 2026
+
+- The audit went beyond demo cards and found that the live city selector and Firestore query could still expose cities supplied by the admin-managed city catalog.
+- The launch city is now a single constant, Gandhinagar. The public city selector and property-submission city field are restricted to it; city catalog entries outside Gandhinagar are ignored by the public selector.
+- Every live approved-listing query now includes a Gandhinagar city constraint. A city-change request cannot switch the app to another city.
+- Added assertions for the demo renderer, city catalog, selector guard, Firestore query and new listing submission to `demo-gandhinagar-scope-check.mjs`, included in `npm test`.
+- Existing Firestore records are not deleted or rewritten. Non-Gandhinagar records are simply outside the current launch view; future geographic expansion can be done deliberately later.
+- New source head: `76d84d2ca0f01ddc9f6b1ea3ca8aaae9650d6d7d`. Full CI must pass on the latest PR head before merge.
+
+
+- Admin-side scope was also tightened: the city management panel now exposes only Gandhinagar and its areas; the add-city control is removed; city-change edits reject non-Gandhinagar values. Both `admin.html` and `www/admin.html` were updated. Existing out-of-scope city documents and historical listings remain untouched.
+- Extended `demo-gandhinagar-scope-check.mjs` to check both Admin copies and prevent scope drift.
+
+
+## 24. Admin launch-scope polish and CI correction — 28 December 2026
+
+- Admin city management now exposes only Gandhinagar and its areas. The add-city control and city-delete control are removed from this launch panel; editing an existing listing to another city is rejected. Historical city documents and listings are preserved.
+- Added Hindi and English translations for the new Gandhinagar-only Admin heading and explanation.
+- Updated the Windows workflow path filters so changes to website assets, HTML, scripts and Firebase configuration also trigger its project checks and installer build.
+- The first Windows check on head `077bb4591e4fe9040641e2de7d3c01db39d72a91` caught four untranslated text cases caused by the new Admin explanation. Added translations and broadened the Windows workflow triggers; this was a genuine test failure and is not being hidden.
+- Latest source/workflow head: `a26907fe0d2508c19544b2b9d5dc3778bdc41c68`. Windows validation/build is running again; Android build is queued. Do not mark this head green until both latest runs finish successfully.
+- No production deployment, Firestore data migration, or merge to `main` has been performed.
+
+## 19. AI assistant implementation — 30 December 2026
+
+- Added the customer-facing AI Help panel with quick actions for property search,
+  recommendations and asking-price comparisons.
+- Added the Firebase callable function `maruGharAiAssistant`, using the
+  server-side `GEMINI_API_KEY` secret. The browser never receives the provider
+  key. Only approved Gandhinagar listing fields are sent; owner contacts,
+  customer records and admin data are excluded.
+- Added server-side request cooldown and a 30-question daily limit per Firebase
+  user. Firestore rules deny client access to the `aiUsage` quota collection.
+- Added `ai-assistant-check.mjs` to the full npm test suite and added the AI
+  function to the Firebase deployment preflight.
+- Added `AI-SETUP-GUJARATI.md` with secure one-time secret configuration and
+  function deployment instructions.
+- **Not yet live:** the Firebase secret must be configured and the callable
+  function deployed, then real Gujarati/Hindi/English requests must be tested
+  against the live Firebase project. Do not call the AI feature production-ready
+  until that is completed.
+
+## 20. Android emulator smoke-test correction — 30 December 2026
+
+- Investigated the earlier emulator failures from the actual GitHub Actions log. The
+  emulator booted, but the `monkey` launcher hit repeated Android `meminfo` service
+  timeouts on the software-rendered Linux runner; the process check then failed.
+- Replaced the `monkey` launch with a direct `am start -W` of the Capacitor
+  `MainActivity`, added bounded install/launch timeouts, process retries and
+  logcat diagnostics on failure. Restored animation disabling, which was used by
+  an earlier successful emulator run.
+- This is a CI smoke-test reliability correction, not proof that the app itself
+  is crash-free. The new workflow must complete successfully before the Android
+  emulator check is considered passed.
+
+
+
+## 25. Single source of truth — verified 31 December 2026
+
+This section supersedes earlier statements about the 31 December CI runs where they conflict. It records the exact branch head and evidence, not estimates.
+
+- Source branch: `work/maru-gallery-two-photo-shorts-2026-12-28`
+- Exact tested commit: `de3d1ff360dcee254206ffe564c581a708746e68`
+- PR #103: open, Draft, unmerged. No production Hosting deployment or live Firestore changes were made by this branch.
+- Android workflow run `52964346320`: **success**. The job completed project tests, Firebase Firestore rules compilation, release APK/AAB packaging and signing step, artifact upload, and Android emulator install + direct MainActivity launch. The log explicitly reports: `PASS: Maru Ghar process is running in the Android emulator.`
+- A second Android workflow on the same commit (`52964354277`) failed; it is a separate duplicate run. The successful run above is the authoritative emulator evidence for this commit.
+- Windows workflow run `52964354215`: **success**. npm/project checks, web package, installer build, Windows installer install and app launch smoke test all passed on the hosted Windows runner.
+- Quality Checks run `52964354163`: **success**. Validation run `52964354155`: **success**.
+- Artifacts downloaded and integrity-checked from these exact successful runs:
+  - Android artifact `18328284985`: APK and AAB ZIP integrity passed; SHA-256 values match `checksum-release.txt`.
+  - Windows artifact `18330231320`: Windows PE/NSIS installer, approximately 109 MiB.
+  - Web artifact `18329417048`: website ZIP integrity passed, approximately 5 MiB.
+- Important signing qualification: the GitHub Actions log reports that the permanent release-keystore secrets are missing and takes the TEST-only signing fallback. Therefore the current APK/AAB are **TEST-SIGNED ONLY**, not the permanent-key Play Store/upgrade-compatible release. Do not distribute these as final production releases. The known permanent keystore must be added to repository Actions secrets `MARU_KEYSTORE_BASE64`, `MARU_KEYSTORE_PASSWORD`, and `MARU_KEY_ALIAS`, then rebuild and compare the signing certificate fingerprint with the owner's permanent key.
+- AI source implementation and static regression check exist: authenticated callable `maruGharAiAssistant`, server-side `GEMINI_API_KEY`, approved Gandhinagar public listing context, private contact exclusion, quota and AI UI bridge. **AI is not live**: the Gemini secret must be configured in Firebase and the callable deployed; then test Gujarati/Hindi/English prompts against real approved listings.
+- Firebase Hosting deployment workflow is configured for `main`/manual dispatch and uses repository service-account secrets. The current PR branch has not been merged or deployed. Cloud Functions deployment is additionally gated by repository variable `DEPLOY_CLOUD_FUNCTIONS=true` and required provider secrets.
+- Customer auth, listing cache refresh, two-photo gallery, Shorts, Gandhinagar-only scope, language and UI behavior have automated/static regression coverage in the successful project checks. This is not the same as a full live Firebase account/listing/media workflow on a physical phone.
+- Remaining owner-controlled launch gates:
+  1. Add the three permanent Android signing secrets listed above; rebuild APK/AAB and verify the permanent certificate.
+  2. Configure Firebase secret `GEMINI_API_KEY`, enable the approved Cloud Functions deployment path, deploy `maruGharAiAssistant`, and test live AI.
+  3. Confirm the GitHub Firebase service-account secret and deployment permission; owner approval is required before PR #103 is marked ready/merged and production Hosting/rules/indexes/functions are deployed.
+  4. Run physical Android phone and real customer/admin account checks for signup/login, listing submission, image/video uploads, admin-only access, approval/deletion, Cloudinary cleanup and FCM push delivery.
+- Do not mark the whole project “launch complete” until these gates have evidence. Future chats must use this section as the single status reference and must not repeat old statuses without checking a newer commit/run.

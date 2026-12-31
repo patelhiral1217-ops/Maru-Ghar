@@ -15,6 +15,9 @@
  {id:'sample-vavol-shop-sale',title:'રોડ ટચ દુકાન',type:'દુકાન',purpose:'વેચાણ',city:'ગાંધીનગર',area:'વાવોલ',price:'₹42 લાખ',deposit:'લાગુ પડતું નથી',bhk:'NA',size:'430 ચો.ફૂટ',floor:'ગ્રાઉન્ડ ફ્લોર',furn:'અનફર્નિશ્ડ',parking:'ગ્રાહક પાર્કિંગ',facing:'રોડ ફેસિંગ',amenities:['ગ્રાઉન્ડ ફ્લોર','રોલિંગ શટર','પાણી','મેઇન રોડ'],desc:'વાવોલ વિસ્તારમાં દુકાનનું ડેમો ઉદાહરણ. આ વાસ્તવિક વેચાણ લિસ્ટિંગ નથી.',photos:['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&h=900&q=88','https://assets.architecturaldigest.in/photos/600843cfcce5700439e126cd/16:9/w_2560,c_limit/Ahmedabad-home-interior-design-home-decor-photos-1366x768.jpg','https://assets.architecturaldigest.in/photos/600843cfcce5700439e126cd/16:9/w_2560,c_limit/Ahmedabad-home-interior-design-home-decor-photos-1366x768.jpg']}
 
  ];
+ /* Current launch scope is Gandhinagar only; keep out-of-scope demo samples out of every public render. */
+ const DEMO_CITY_SCOPE='ગાંધીનગર';
+ for(let i=samples.length-1;i>=0;i--)if(String(samples[i].city||'').trim()!==DEMO_CITY_SCOPE)samples.splice(i,1);
  /* Local category photos: demo cards and the detail gallery load from assets/images, so the showcase works offline. */
  const LOCAL_PHOTOS={
   'ઘર':['assets/images/house.jpg','assets/images/bungalow.jpg','assets/images/house.jpg'],
@@ -216,9 +219,14 @@
    card.dataset.furn=p.furn||'';card.dataset.pricenum=String(priceNum);card.dataset.areasqm='';
    card.dataset.hasphotos=p.photos?.length?'1':'0';card.dataset.hasvideos='0';
    card.dataset.search=[p.title,p.city,p.area,p.type,p.purpose,p.bhk,p.desc].join(' ').toLowerCase();
-   const photo=Array.isArray(p.photos)&&p.photos.length?p.photos[0]:'';
-   card.innerHTML='<div class="photo">'+(photo?'<img src="'+esc(photo)+'" alt="'+esc(p.title)+'" loading="lazy" style="width:100%;height:100%;object-fit:cover">':'<span>🏠</span>')+'<span class="pill">DEMO</span></div><div class="property-body"><div class="mg-demo-tag">ડેમો નમૂનો · ટેસ્ટ મિલકત</div><h3>'+esc(p.title)+'</h3><div class="loc">📍 '+esc(p.city)+' · '+esc(p.area)+'</div><div class="price">'+esc(p.price)+'</div><div class="details">'+esc(p.type)+' · '+esc(p.bhk||'')+' · '+esc(p.size||'')+'</div></div><div class="property-foot"><button class="btn" type="button">ડેમો મિલકતની સંપૂર્ણ વિગત જુઓ</button></div>';
-   card.querySelector('button').addEventListener('click',()=>{location.href='index.html?demo-property='+encodeURIComponent(p.id)});
+   const photos=Array.isArray(p.photos)?p.photos.filter(Boolean):[];
+   const photo=photos[0]||'';
+   const photoMarkup=photos.length>=2
+    ? '<div class="photo mg-demo-search-pair"><div><img src="'+esc(photos[0])+'" alt="'+esc(p.title)+' ફોટો 1" loading="lazy" decoding="async"></div><div><img src="'+esc(photos[1])+'" alt="'+esc(p.title)+' ફોટો 2" loading="lazy" decoding="async"></div><span class="pill">DEMO</span><button type="button" class="mg-demo-search-more" aria-label="બધા ફોટા જુઓ">'+(photos.length>2?'+'+(photos.length-2)+' Photos':'બધા ફોટા જુઓ')+'</button></div>'
+    : '<div class="photo">'+(photo?'<img src="'+esc(photo)+'" alt="'+esc(p.title)+'" loading="lazy" decoding="async" style="width:100%;height:100%;object-fit:contain">':'<span>🏠</span>')+'<span class="pill">DEMO</span></div>';
+   card.innerHTML=photoMarkup+'<div class="property-body"><h3>'+esc(p.title)+'</h3><div class="loc">📍 '+esc(p.city)+' · '+esc(p.area)+'</div><div class="price">'+esc(p.price)+'</div><div class="details">'+esc(p.type)+' · '+esc(p.bhk||'')+' · '+esc(p.size||'')+'</div></div><div class="property-foot"><button class="btn" type="button">વિગત જુઓ</button></div>';
+   const openDemo=()=>{location.href='index.html?demo-property='+encodeURIComponent(p.id)};
+   card.querySelectorAll('button').forEach(button=>button.addEventListener('click',openDemo));
    grid.appendChild(card);
   });
   if(typeof window.filterProps==='function')window.filterProps();

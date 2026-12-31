@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const source=fs.readFileSync('assets/maru-ghar-backend.js','utf8');
+const start=source.indexOf("const CACHE_KEY='mg_first_page_v5'");
+const end=source.indexOf("function loadApproved",start);
+assert.ok(start>=0&&end>start,'listing cache and loadApproved must exist');
+const cacheBlock=source.slice(start,end);
+assert.match(cacheBlock,/CACHE_MS\s*=\s*5\s*\*\s*60\s*\*\s*1000/,'keep the existing five-minute local preview cache');
+const loadEnd=source.indexOf('\nfunction ',end+10);
+const loadBlock=source.slice(end,loadEnd>0?loadEnd:end+7000);
+assert.match(loadBlock,/renderLiveProperties\(c\.items\)/,'cached preview should render immediately');
+assert.match(loadBlock,/window\.__mgRenderedListingCache=true/,'cached preview must be marked for replacement');
+assert.match(loadBlock,/window\.__mgRenderedListingCache\)\{grid\?\.replaceChildren\(\)/,'fresh Firestore results must replace stale preview cards');
+assert.doesNotMatch(loadBlock,/renderLiveProperties\(c\.items\);return;/,'cache must not short-circuit Firestore refresh');
+console.log('PASS: cached listings render immediately and refresh from Firestore without duplicate cards.');

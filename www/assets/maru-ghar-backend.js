@@ -2,6 +2,7 @@ import { firebaseConfig, cloudinaryConfig, isFirebaseConfigured, isCloudinaryCon
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, getDoc, doc, query, where, orderBy, limit, startAfter, addDoc, setDoc, serverTimestamp, Timestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js';
 
 const form = document.getElementById('propertyForm');
 const statusBox = document.getElementById('formStatus');
@@ -21,7 +22,8 @@ let db=null, auth=null, liveMode=false, lastListingDoc=null, loadingMore=false, 
 const PAGE_SIZE=12;
 const ADMIN_UID='yJYiuaUE3KXVLVuWqLyLRH5owQJ3';
 // Default Gujarat cities. The admin can add more cities from the admin panel (stored in Firestore) - no rebuild needed.
-const DEFAULT_CITIES=[["અમદાવાદ","Ahmedabad"],["ગાંધીનગર","Gandhinagar"]];
+const LAUNCH_CITY='ગાંધીનગર';
+const DEFAULT_CITIES=[[LAUNCH_CITY,'Gandhinagar']];
 const GANDHINAGAR_AREAS=[{gu:"સેક્ટર 1",en:"Sector 1",hi:"सेक्टर 1",match:"સેક્ટર 1|sector 1|sector-1"},{gu:"સેક્ટર 2",en:"Sector 2",hi:"सेक्टर 2",match:"સેક્ટર 2|sector 2|sector-2"},{gu:"સેક્ટર 3",en:"Sector 3",hi:"सेक्टर 3",match:"સેક્ટર 3|sector 3|sector-3"},{gu:"સેક્ટર 4",en:"Sector 4",hi:"सेक्टर 4",match:"સેક્ટર 4|sector 4|sector-4"},{gu:"સેક્ટર 5",en:"Sector 5",hi:"सेक्टर 5",match:"સેક્ટર 5|sector 5|sector-5"},{gu:"સેક્ટર 6",en:"Sector 6",hi:"सेक्टर 6",match:"સેક્ટર 6|sector 6|sector-6"},{gu:"સેક્ટર 7",en:"Sector 7",hi:"सेक्टर 7",match:"સેક્ટર 7|sector 7|sector-7"},{gu:"સેક્ટર 8",en:"Sector 8",hi:"सेक्टर 8",match:"સેક્ટર 8|sector 8|sector-8"},{gu:"સેક્ટર 9",en:"Sector 9",hi:"सेक्टर 9",match:"સેક્ટર 9|sector 9|sector-9"},{gu:"સેક્ટર 10",en:"Sector 10",hi:"सेक्टर 10",match:"સેક્ટર 10|sector 10|sector-10"},{gu:"સેક્ટર 11",en:"Sector 11",hi:"सेक्टर 11",match:"સેક્ટર 11|sector 11|sector-11"},{gu:"સેક્ટર 12",en:"Sector 12",hi:"सेक्टर 12",match:"સેક્ટર 12|sector 12|sector-12"},{gu:"સેક્ટર 13",en:"Sector 13",hi:"सेक्टर 13",match:"સેક્ટર 13|sector 13|sector-13"},{gu:"સેક્ટર 14",en:"Sector 14",hi:"सेक्टर 14",match:"સેક્ટર 14|sector 14|sector-14"},{gu:"સેક્ટર 15",en:"Sector 15",hi:"सेक्टर 15",match:"સેક્ટર 15|sector 15|sector-15"},{gu:"સેક્ટર 16",en:"Sector 16",hi:"सेक्टर 16",match:"સેક્ટર 16|sector 16|sector-16"},{gu:"સેક્ટર 17",en:"Sector 17",hi:"सेक्टर 17",match:"સેક્ટર 17|sector 17|sector-17"},{gu:"સેક્ટર 18",en:"Sector 18",hi:"सेक्टर 18",match:"સેક્ટર 18|sector 18|sector-18"},{gu:"સેક્ટર 19",en:"Sector 19",hi:"सेक्टर 19",match:"સેક્ટર 19|sector 19|sector-19"},{gu:"સેક્ટર 20",en:"Sector 20",hi:"सेक्टर 20",match:"સેક્ટર 20|sector 20|sector-20"},{gu:"સેક્ટર 21",en:"Sector 21",hi:"सेक्टर 21",match:"સેક્ટર 21|sector 21|sector-21"},{gu:"સેક્ટર 22",en:"Sector 22",hi:"सेक्टर 22",match:"સેક્ટર 22|sector 22|sector-22"},{gu:"સેક્ટર 23",en:"Sector 23",hi:"सेक्टर 23",match:"સેક્ટર 23|sector 23|sector-23"},{gu:"સેક્ટર 24",en:"Sector 24",hi:"सेक्टर 24",match:"સેક્ટર 24|sector 24|sector-24"},{gu:"સેક્ટર 25",en:"Sector 25",hi:"सेक्टर 25",match:"સેક્ટર 25|sector 25|sector-25"},{gu:"સેક્ટર 26",en:"Sector 26",hi:"सेक्टर 26",match:"સેક્ટર 26|sector 26|sector-26"},{gu:"સેક્ટર 27",en:"Sector 27",hi:"सेक्टर 27",match:"સેક્ટર 27|sector 27|sector-27"},{gu:"સેક્ટર 28",en:"Sector 28",hi:"सेक्टर 28",match:"સેક્ટર 28|sector 28|sector-28"},{gu:"સેક્ટર 29",en:"Sector 29",hi:"सेक्टर 29",match:"સેક્ટર 29|sector 29|sector-29"},{gu:"સેક્ટર 30",en:"Sector 30",hi:"सेक्टर 30",match:"સેક્ટર 30|sector 30|sector-30"},{gu:"કુડાસણ",en:"Kudasan",hi:"कुडासन",match:"કુડાસણ|kudasan"},{gu:"રાંદેસણ",en:"Randesan",hi:"रांदेसण",match:"રાંદેસણ|રાંદેસ|randesan|randes"},{gu:"રાયસણ",en:"Raysan",hi:"रायसण",match:"રાયસણ|raisan|raysan"},{gu:"સરગાસણ",en:"Sargasan",hi:"सरगासन",match:"સરગાસણ|sargasan"},{gu:"વાવોલ",en:"Vavol",hi:"वावोल",match:"વાવોલ|vavol"},{gu:"પેથાપુર",en:"Pethapur",hi:"पेथापुर",match:"પેથાપુર|pethapur"},{gu:"કોબા",en:"Koba",hi:"कोबा",match:"કોબા|koba"},{gu:"કોલવડા",en:"Kolavada",hi:"कोलवाडा",match:"કોલવડા|kolavada|kolvada"},{gu:"રાંધેજા",en:"Randheja",hi:"रांधेजा",match:"રાંધેજા|randheja"},{gu:"પોર",en:"Por",hi:"पोर",match:"પોર|por"},{gu:"અંબાપુર",en:"Ambapur",hi:"अंबापुर",match:"અંબાપુર|ambapur"},{gu:"વાસણા-હડમતીયા",en:"Vasna-Hadmatia",hi:"वासणा-हडमतिया",match:"વાસણા|હડમતીયા|vasna|hadmatia"},{gu:"ભાટ",en:"Bhat",hi:"भाट",match:"ભાટ|bhat"},{gu:"સુઘડ",en:"Sughad",hi:"सुघड़",match:"સુઘડ|sughad"},{gu:"ઝુંડાલ",en:"Zundal",hi:"झुंडाल",match:"ઝુંડાલ|zundal"},{gu:"ખોરજ",en:"Khoraj",hi:"खोरज",match:"ખોરજ|khoraj"},{gu:"અમિયાપુર",en:"Amiyapur",hi:"अमियापुर",match:"અમિયાપુર|amiyapur"},{gu:"અડાલજ",en:"Adalaj",hi:"अडालज",match:"અડાલજ|adalaj"},{gu:"ઇન્ફોસિટી",en:"Infocity",hi:"इन्फोसिटी",match:"ઇન્ફોસિટી|infocity"}];
 const CITY_AREAS={
 'ગાંધીનગર':GANDHINAGAR_AREAS,
@@ -45,39 +47,38 @@ function populateAreaFilter(city){
     el.disabled=true;el.replaceChildren(new Option(lang==='hi'?'पहले शहर चुनें':lang==='en'?'No areas added for this city yet':'આ શહેર માટે હજી વિસ્તાર ઉમેરાયો નથી','all'));
   }
 }
-let currentCity='ગાંધીનગર';
+let currentCity=LAUNCH_CITY;
 function isSelectableCityName(value){
   const name=String(value||'').trim().toLowerCase().replace(/\\s+/g,' ');
   return !!name&&!['all','આખું ગુજરાત','ગુજરાત','શહેર','all gujarat','whole gujarat','gujarat','city'].includes(name);
 }
 function mergeCities(extra){
-  const source=Array.isArray(extra)&&extra.length?extra:DEFAULT_CITIES.map(([name,nameEn])=>({name,nameEn}));
-  const valid=source.filter(c=>c&&isSelectableCityName(c.name));
-  const fallback=valid.length?valid:DEFAULT_CITIES.map(([name,nameEn])=>({name,nameEn}));
-  return [...new Map(fallback.map(c=>[c.name,[c.name,c.nameEn||'']])).values()];
+  const source=Array.isArray(extra)?extra:[];
+  const allowed=source.filter(c=>c&&String(c.name||'').trim()===LAUNCH_CITY);
+  return [[LAUNCH_CITY,allowed[0]?.nameEn||'Gandhinagar']];
 }
 function applyCityOptions(extra){
   const source=Array.isArray(extra)?extra:[];
   Object.keys(CITY_AREAS_REMOTE).forEach(k=>delete CITY_AREAS_REMOTE[k]);
-  source.forEach(c=>{if(c&&isSelectableCityName(c.name)&&Array.isArray(c.areas))CITY_AREAS_REMOTE[c.name]=c.areas.filter(a=>typeof a==='string'&&a.trim()).map(a=>a.trim())});
+  source.forEach(c=>{if(c&&String(c.name||'').trim()===LAUNCH_CITY&&Array.isArray(c.areas))CITY_AREAS_REMOTE[LAUNCH_CITY]=c.areas.filter(a=>typeof a==='string'&&a.trim()).map(a=>a.trim())});
   const list=mergeCities(source);
   const cf=document.getElementById('cityFilter');
   if(cf){
-    const selected=cf.value||currentCity;
+    const selected=LAUNCH_CITY;
     cf.replaceChildren(new Option('શહેર','all'));
     list.forEach(([n,en])=>{const o=new Option(n,n);o.dataset.en=en||'';cf.appendChild(o)});
-    cf.value=list.some(([n])=>n===selected)?selected:(list.some(([n])=>n===currentCity)?currentCity:(list[0]?.[0]||'all'));
-    currentCity=cf.value;
+    cf.value=LAUNCH_CITY;
+    currentCity=LAUNCH_CITY;
   }
   const ff=document.getElementById('cityField');
   if(ff){
-    const cur=ff.value||'ગાંધીનગર';
+    const cur=LAUNCH_CITY;
     ff.replaceChildren();
     list.forEach(([n])=>ff.appendChild(new Option(n,n)));
     ff.value=list.some(([n])=>n===cur)?cur:(list[0]?.[0]||'');
   }
 }
-// Show only the two starting cities until the admin-managed Firestore catalog is loaded.
+// Launch scope is intentionally locked to Gandhinagar; historical city records are preserved.
 function loadCities(){
   const cacheKey='mg_city_options_v2';
   let cached=[];
@@ -158,7 +159,11 @@ function sliderHtml(p,media){
   const direction=p.photoDirection==='vertical'?'vertical':p.photoDirection==='horizontal'?'horizontal':'both';
   const vertical=direction==='vertical';
   const controls=media.length>1?(vertical?`<button type="button" class="mg-nav mg-prev" data-mg-step="-1" aria-label="પહેલાનો ફોટો">↑</button><button type="button" class="mg-nav mg-next" data-mg-step="1" aria-label="આગળનો ફોટો">↓</button><span class="mg-count">1 / ${media.length}</span>`:`<button type="button" class="mg-nav mg-prev" data-mg-step="-1" aria-label="પહેલાનો ફોટો">‹</button><button type="button" class="mg-nav mg-next" data-mg-step="1" aria-label="આગળનો ફોટો">›</button><span class="mg-count">1 / ${media.length}</span>`):'';
-  return `<div class="photo mg-slider" data-direction="${direction}" data-n="${media.length}" data-cur="0"><div class="mg-track">${media.map((m,i)=>slideHtml(m,i,alt)).join('')}</div>${pill}${controls}</div>`;
+  const previews=media.map((m,i)=>({m,i})).filter(x=>x.m.t==='img').slice(0,2);
+  const photoTotal=media.filter(m=>m.t==='img').length;
+  const extraPhotos=Math.max(0,photoTotal-2);
+  const pair=previews.length===2?`<div class="mg-preview-pair" aria-label="બે પ્રોપર્ટી ફોટા">${previews.map(x=>`<button type="button" class="mg-preview-tile" data-mg-open="1" data-mg-index="${x.i}" aria-label="પ્રોપર્ટી ફોટો ${x.i+1}" style="background-image:url('${esc(x.m.s||x.m.url)}')"></button>`).join('')}<button type="button" class="mg-preview-more" data-mg-open="1" data-mg-index="0" aria-label="બધા ફોટા જુઓ">${extraPhotos>0?`+${extraPhotos} Photos`:'બધા ફોટા જુઓ'}</button></div>`:'';
+  return `<div class="photo mg-slider${pair?' has-preview':''}" data-direction="${direction}" data-n="${media.length}" data-cur="0">${pair}<div class="mg-track">${media.map((m,i)=>slideHtml(m,i,alt)).join('')}</div>${pill}${controls}</div>`;
 }
 const sliderData=new WeakMap();
 function goTo(sl,idx,gestureAxis){
@@ -209,7 +214,8 @@ if(grid){
     const sl=e.target.closest('.mg-slider'); if(!sl)return;
     const step=e.target.closest('[data-mg-step]');
     if(step){goTo(sl,+sl.dataset.cur + +step.dataset.mgStep,'horizontal');return;}
-    if(e.target.closest('[data-mg-open]')){const m=sliderData.get(sl);if(m)openLb(m,+sl.dataset.cur);}
+    const openTarget=e.target.closest('[data-mg-open]');
+    if(openTarget){const m=sliderData.get(sl);if(m){const requested=Number(openTarget.dataset.mgIndex);openLb(m,Number.isInteger(requested)&&requested>=0?requested:+sl.dataset.cur);}}
   });
   /* Swiping the photo strip is owned by assets/maru-ghar-swipe.js: it clicks the
      existing [data-mg-step] buttons, so counters, lazy images and video pausing all
@@ -228,8 +234,35 @@ if(grid){
 
 function mgIsListingExpired(p){const v=String(p.expiresOn||'').trim();if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const now=new Date();const today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');return v<today;}
 
+function renderShortVideos(items) {
+  const section=document.getElementById('mgShortsSection');
+  const track=document.getElementById('mgShortsTrack');
+  if(!section||!track)return;
+  for(const p of items){
+    if(!p||p.closed||mgIsListingExpired(p))continue;
+    const videos=(Array.isArray(p.videos)?p.videos:[]).filter(v=>v&&isHttps(v.url));
+    for(const v of videos){
+      const key=String(p.id||'')+'|'+String(v.url);
+      if(Array.from(track.children).some(card=>card.dataset.key===key))continue;
+      const card=document.createElement('article');
+      card.className='mg-short-card';
+      card.dataset.key=key;
+      card.dataset.propertyId=p.id||'';
+      card.innerHTML=`<div class="mg-short-media"><video src="${esc(v.url)}" poster="${esc(posterOf(v.url))}" controls playsinline preload="metadata" muted aria-label="${esc(p.title||'પ્રોપર્ટી')} વિડિયો"></video></div><div class="mg-short-copy"><strong>${esc(p.title||'પ્રોપર્ટી વિડિયો')}</strong><span>📍 ${esc(p.city||'ગાંધીનગર')} · ${esc(p.location||'')}</span><button type="button" class="mg-short-open">પ્રોપર્ટી જુઓ</button></div>`;
+      const open=card.querySelector('.mg-short-open');
+      if(open)open.addEventListener('click',()=>{
+        const target=Array.from(grid.querySelectorAll('.property')).find(el=>el.dataset.id===String(p.id||''));
+        if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('mg-short-target');setTimeout(()=>target.classList.remove('mg-short-target'),1800);}
+      });
+      track.appendChild(card);
+    }
+  }
+  section.hidden=track.children.length===0;
+}
+
 function renderLiveProperties(items) {
   if (!grid) return;
+  renderShortVideos(items);
   // Only live approved items are rendered in configured mode; demo sample cards are removed.
   if (!items.length && !lastListingDoc) { grid.innerHTML=currentCity==='all'?'<div class="empty">હાલ મંજૂર થયેલી પ્રોપર્ટી ઉપલબ્ધ નથી. માલિકની લિસ્ટિંગ એડમિન મંજૂરી પછી અહીં દેખાશે.</div>':'<div class="empty">આ શહેરમાં હાલ મંજૂર પ્રોપર્ટી ઉપલબ્ધ નથી. બીજું શહેર કે "આખું ગુજરાત" પસંદ કરો.</div>'; }
   for (const p of items) {
@@ -258,10 +291,10 @@ async function loadApproved(reset=false) {
   loadingMore=true;
   const more=document.getElementById('loadMoreListings'); if(more){more.disabled=true;more.textContent='લોડ થઈ રહ્યું છે…';}
   try {
-    if(reset){lastListingDoc=null;lastCursorMs=null;hasMoreListings=true;grid?.replaceChildren();
-      const c=readCache(); if(c){lastCursorMs=c.lastMs||null;hasMoreListings=!!c.hasMore;renderLiveProperties(c.items);return;}}
+    if(reset){lastListingDoc=null;lastCursorMs=null;hasMoreListings=true;grid?.replaceChildren();document.getElementById('mgShortsTrack')?.replaceChildren();const shortsSection=document.getElementById('mgShortsSection');if(shortsSection)shortsSection.hidden=true;
+      const c=readCache(); if(c){renderLiveProperties(c.items);window.__mgRenderedListingCache=true;}}
     const pageLimit=PAGE_SIZE;
-    const constraints=[where('status','==','approved'),...(currentCity!=='all'?[where('city','==',currentCity)]:[]),orderBy('createdAt','desc'),limit(pageLimit)];
+    const constraints=[where('status','==','approved'),where('city','==',LAUNCH_CITY),orderBy('createdAt','desc'),limit(pageLimit)];
     const isFirst=!lastListingDoc&&!lastCursorMs;
     if(lastListingDoc) constraints.push(startAfter(lastListingDoc)); else if(lastCursorMs) constraints.push(startAfter(Timestamp.fromMillis(lastCursorMs)));
     const snap=await getDocs(query(collection(db,'listings'),...constraints));
@@ -269,6 +302,7 @@ async function loadApproved(reset=false) {
     hasMoreListings=snap.size===pageLimit;
     const items=snap.docs.map(d=>{const {createdAt,...r}=d.data();return {id:d.id,...r,createdMs:(createdAt&&createdAt.toMillis)?createdAt.toMillis():0};});
     if(isFirst){const lm=snap.docs.at(-1)?.data()?.createdAt;writeCache(items,lm&&lm.toMillis?lm.toMillis():null,hasMoreListings);}
+    if(window.__mgRenderedListingCache){grid?.replaceChildren();document.getElementById('mgShortsTrack')?.replaceChildren();const shortsSection=document.getElementById('mgShortsSection');if(shortsSection)shortsSection.hidden=true;window.__mgRenderedListingCache=false;}
     renderLiveProperties(items);
   } catch(e) {
     console.error('Maru Ghar listing page load failed:',e);
@@ -355,12 +389,42 @@ async function renderRecentlyViewed(){
   found.filter(Boolean).forEach(p=>{const btn=document.createElement('button');btn.type='button';btn.className='mg-recent-item';const title=document.createElement('strong');title.textContent=p.title||p.type||'પ્રોપર્ટી';const meta=document.createElement('span');meta.textContent=[p.city||'ગાંધીનગર',p.location||'',p.price||''].filter(Boolean).join(' · ');btn.append(title,meta);btn.addEventListener('click',()=>openDetails(p));host.appendChild(btn);});
   if(section)section.hidden=!host.childElementCount;
 }
+function openPanorama(url,title){
+  if(!isHttps(url))return;
+  const old=document.getElementById('mgPanoramaViewer');old?.remove();
+  const root=document.createElement('section');root.id='mgPanoramaViewer';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','360 degree property tour');
+  root.style.cssText='position:fixed;inset:0;z-index:10050;background:#071b17;color:#fff;display:flex;flex-direction:column';
+  root.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#102e27"><strong>🌐 360° વર્ચ્યુઅલ ટૂર · '+esc(title||'પ્રોપર્ટી')+'</strong><button type="button" data-close style="border:0;border-radius:50%;width:40px;height:40px;font-size:22px">✕</button></div><canvas aria-label="360 degree panorama. Drag to look around." style="display:block;flex:1;width:100%;height:100%;touch-action:none"></canvas><div style="padding:10px;text-align:center;color:#d7e7df;font-size:13px">આંગળીથી અથવા માઉસથી ખેંચીને 360° જુઓ · સ્ક્રોલથી ઝૂમ કરો</div>';
+  document.body.appendChild(root);document.body.style.overflow='hidden';
+  const close=()=>{root.remove();document.body.style.overflow='';};
+  root.querySelector('[data-close]').addEventListener('click',close);
+  const canvas=root.querySelector('canvas'),gl=canvas.getContext('webgl',{antialias:true});
+  if(!gl){const img=new Image();img.src=url;img.alt='360 panorama';img.style.cssText='max-width:100%;max-height:100%;object-fit:contain;margin:auto';canvas.replaceWith(img);return;}
+  const vs='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+  const fs='precision highp float;varying vec2 v;uniform sampler2D tex;uniform float yaw;uniform float pitch;uniform float zoom;uniform float aspect;void main(){float x=(v.x-.5)*2.0*aspect/zoom;float y=(.5-v.y)*2.0/zoom;vec3 d=normalize(vec3(x,y,1.0));float cp=cos(pitch),sp=sin(pitch),cy=cos(yaw),sy=sin(yaw);d=vec3(d.x, d.y*cp-d.z*sp, d.y*sp+d.z*cp);d=vec3(d.x*cy+d.z*sy,d.y,-d.x*sy+d.z*cy);vec2 uv=vec2(atan(d.z,d.x)/6.2831853+.5,.5-asin(clamp(d.y,-1.,1.))/3.14159265);gl_FragColor=texture2D(tex,uv);}';
+  const shader=(type,src)=>{const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh;};
+  try{
+    const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error('WebGL link failed');gl.useProgram(program);
+    const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+    const loc=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    const uniforms={yaw:gl.getUniformLocation(program,'yaw'),pitch:gl.getUniformLocation(program,'pitch'),zoom:gl.getUniformLocation(program,'zoom'),aspect:gl.getUniformLocation(program,'aspect')};
+    let yaw=0,pitch=0,zoom=1,drag=null;
+    const draw=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),dpr=Math.min(2,devicePixelRatio||1);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}gl.viewport(0,0,canvas.width,canvas.height);gl.uniform1f(uniforms.yaw,yaw);gl.uniform1f(uniforms.pitch,pitch);gl.uniform1f(uniforms.zoom,zoom);gl.uniform1f(uniforms.aspect,w/h);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);};
+    const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);draw();};img.onerror=()=>{canvas.insertAdjacentHTML('afterend','<p style="padding:16px">360° ફોટો લોડ થઈ શક્યો નથી.</p>');};img.src=url;
+    canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+    canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw-=(e.clientX-drag.x)*.005;pitch=Math.max(-1.45,Math.min(1.45,pitch+(e.clientY-drag.y)*.005));drag={x:e.clientX,y:e.clientY};draw();});
+    canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
+    canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.65,Math.min(2.5,zoom*(e.deltaY>0?.92:1.08)));draw();},{passive:false});
+    window.addEventListener('resize',draw);root.addEventListener('remove',()=>window.removeEventListener('resize',draw),{once:true});
+  }catch(err){console.error('360 viewer:',err);const img=new Image();img.src=url;img.alt='360 panorama';img.style.cssText='max-width:100%;max-height:100%;object-fit:contain;margin:auto';canvas.replaceWith(img);}
+}
 function openDetails(p){
   rememberRecentlyViewed(p);
   const imgs=(Array.isArray(p.photos)?p.photos:[]).filter(x=>x&&isHttps(x.url)).map(x=>cld(x.url,'f_auto,q_auto,w_1000'));
   const spec=[['લિસ્ટિંગ આપનાર',({owner:'માલિક',broker:'બ્રોકર',builder:'બિલ્ડર'})[p.ownerType]||'માલિક'],['પ્રકાર',p.type],['હેતુ',p.purpose],['BHK',p.bhk],['ક્ષેત્રફળ',p.areaSqft?p.areaSqft+' ચો.ફૂટ':''],['માળ',p.floor],['ફર્નિચર',p.furnishing],['પાર્કિંગ',p.parking],['ડિપોઝિટ',p.deposit]].filter(x=>x[1]);
-  const m=sheet(`${imgs.length?`<div class="mgm-gal">${imgs.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}${badgesHtml(p)}<h3>${esc(p.title||p.type||'પ્રોપર્ટી')}</h3><div class="loc">📍 ${esc(p.city||'ગાંધીનગર')} · ${esc(p.location||'')}</div><div class="mgm-price">${esc(p.price||'કિંમત માટે સંપર્ક')}</div>${p.offerTitle?`<div class="mg-offer" style="cursor:default">🎉 ${esc(p.offerTitle)}${p.offerText?' — '+esc(p.offerText):''}${p.offerUntil?' (📅 '+esc(p.offerUntil)+' સુધી)':''}</div>`:''}<div class="mgm-spec">${spec.map(([k,v])=>`<div><b>${esc(k)}</b>${esc(v)}</div>`).join('')}</div><div style="margin:14px 0;border-radius:12px;overflow:hidden;border:1px solid #d8dce2"><iframe title="પ્રોપર્ટીનું Google Maps સ્થાન" loading="lazy" referrerpolicy="no-referrer-when-downgrade" width="100%" height="220" style="border:0;display:block" src="https://www.google.com/maps?q=${encodeURIComponent([p.location,p.city||'ગાંધીનગર','ગુજરાત'].filter(Boolean).join(', '))}&output=embed"></iframe></div>${p.description?`<p style="line-height:1.6;white-space:pre-line">${esc(p.description)}</p>`:''}<div class="mgm-act"><button type="button" data-s="contact">📞 માલિકનો સંપર્ક નંબર જુઓ</button><a class="alt" target="_blank" rel="noopener noreferrer" href="${esc(mapHref(p))}">🗺️ નકશો</a><button type="button" class="alt" data-s="enquiry">✉️ પૂછપરછ</button><button type="button" class="alt" data-s="visit">📅 મુલાકાત બુક કરો</button><button type="button" class="alt" data-s="share">↗ શેર કરો</button><button type="button" class="alt" data-s="poster">🖼️ પોસ્ટર</button><button type="button" class="alt" data-s="report">🚩 ફરિયાદ</button></div>`);
-  m.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s==='share')shareListing(p);else if(b.dataset.s==='poster')openPoster(p);else if(b.dataset.s==='contact')revealOwnerContact(p);else if(b.dataset.s==='enquiry'){if(window.mgCreateEnquiry)window.mgCreateEnquiry(p);else alert('ગ્રાહક એકાઉન્ટ મોડ્યુલ લોડ થઈ રહ્યું છે. ફરી પ્રયાસ કરો.')}else if(b.dataset.s==='visit'){if(window.mgCreateSiteVisit)window.mgCreateSiteVisit(p);else alert('મુલાકાત બુકિંગ મોડ્યુલ લોડ થઈ રહ્યું છે. ફરી પ્રયાસ કરો.')}else reportListing(p);});
+  const m=sheet(`${imgs.length?`<div class="mgm-gal">${imgs.map(u=>`<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>`:''}${badgesHtml(p)}<h3>${esc(p.title||p.type||'પ્રોપર્ટી')}</h3><div class="loc">📍 ${esc(p.city||'ગાંધીનગર')} · ${esc(p.location||'')}</div><div class="mgm-price">${esc(p.price||'કિંમત માટે સંપર્ક')}</div>${p.panoramaUrl&&isHttps(p.panoramaUrl)?`<button type="button" class="btn" data-s="panorama" style="width:100%;margin:10px 0">🌐 360° વર્ચ્યુઅલ ટૂર જુઓ</button>`:''}${p.offerTitle?`<div class="mg-offer" style="cursor:default">🎉 ${esc(p.offerTitle)}${p.offerText?' — '+esc(p.offerText):''}${p.offerUntil?' (📅 '+esc(p.offerUntil)+' સુધી)':''}</div>`:''}<div class="mgm-spec">${spec.map(([k,v])=>`<div><b>${esc(k)}</b>${esc(v)}</div>`).join('')}</div><div style="margin:14px 0;border-radius:12px;overflow:hidden;border:1px solid #d8dce2"><iframe title="પ્રોપર્ટીનું Google Maps સ્થાન" loading="lazy" referrerpolicy="no-referrer-when-downgrade" width="100%" height="220" style="border:0;display:block" src="https://www.google.com/maps?q=${encodeURIComponent([p.location,p.city||'ગાંધીનગર','ગુજરાત'].filter(Boolean).join(', '))}&output=embed"></iframe></div>${p.description?`<p style="line-height:1.6;white-space:pre-line">${esc(p.description)}</p>`:''}<div class="mgm-act"><button type="button" data-s="contact">📞 માલિકનો સંપર્ક નંબર જુઓ</button><a class="alt" target="_blank" rel="noopener noreferrer" href="${esc(mapHref(p))}">🗺️ નકશો</a><button type="button" class="alt" data-s="enquiry">✉️ પૂછપરછ</button><button type="button" class="alt" data-s="offer">💰 તમારી ઓફર આપો</button><button type="button" class="alt" data-s="visit">📅 મુલાકાત બુક કરો</button><button type="button" class="alt" data-s="share">↗ શેર કરો</button><button type="button" class="alt" data-s="poster">🖼️ પોસ્ટર</button><button type="button" class="alt" data-s="report">🚩 ફરિયાદ</button></div>`);
+  m.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;if(b.dataset.s==='panorama')openPanorama(p.panoramaUrl,p.title||p.type);else if(b.dataset.s==='share')shareListing(p);else if(b.dataset.s==='poster')openPoster(p);else if(b.dataset.s==='contact')revealOwnerContact(p);else if(b.dataset.s==='enquiry'){if(window.mgCreateEnquiry)window.mgCreateEnquiry(p);else alert('ગ્રાહક એકાઉન્ટ મોડ્યુલ લોડ થઈ રહ્યું છે. ફરી પ્રયાસ કરો.')}else if(b.dataset.s==='visit'){if(window.mgCreateSiteVisit)window.mgCreateSiteVisit(p);else alert('મુલાકાત બુકિંગ મોડ્યુલ લોડ થઈ રહ્યું છે. ફરી પ્રયાસ કરો.')}else if(b.dataset.s==='offer'){if(window.mgCreateOffer)window.mgCreateOffer(p);else alert('ઓફર મોડ્યુલ લોડ થઈ રહ્યું છે. ફરી પ્રયાસ કરો.')}else reportListing(p);});
 }
 function wrapText(ctx,text,x,y,maxW,lh,maxLines){const words=String(text).split(/\s+/);let line='',lines=[];for(const w of words){const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w}else line=t}if(line)lines.push(line);
   lines=lines.slice(0,maxLines);lines.forEach((l,i)=>ctx.fillText(l,x,y+i*lh));return y+lines.length*lh;}
@@ -423,7 +487,17 @@ async function init() {
       db=getFirestore(app);
       window.__mgOfflineCache='memory-fallback';
     }
-    auth=getAuth(app); liveMode=true;
+    auth=getAuth(app);
+    const aiFunctions=getFunctions(app);
+    const aiAssistant=httpsCallable(aiFunctions,'maruGharAiAssistant',{timeout:30000});
+    window.mgAskAi=async question=>{
+      const text=String(question||'').trim().slice(0,1200);
+      if(text.length<3)throw new Error('તમારો પ્રશ્ન થોડો વિગતવાર લખો.');
+      if(!auth.currentUser)await signInAnonymously(auth);
+      const result=await aiAssistant({question:text});
+      return String(result?.data?.answer||'');
+    };
+    liveMode=true;
     // Visible connectivity state; does not interrupt the page or clear cached listings.
     let networkNotice=document.getElementById('mgNetworkStatus');
     if(!networkNotice){
@@ -475,8 +549,8 @@ async function init() {
       const gridAnchor=grid?grid.style.overflowAnchor:'';
       const listingHost=document.getElementById('listings');
       const listAnchor=listingHost?listingHost.style.overflowAnchor:'';
-      currentCity=String(nextCity||'all');
-      if(cityEl)cityEl.value=currentCity;
+      currentCity=LAUNCH_CITY;
+      if(cityEl)cityEl.value=LAUNCH_CITY;
       populateAreaFilter(currentCity);
       let wait=0;
       while(loadingMore&&wait++<50)await new Promise(r=>setTimeout(r,100));
@@ -570,6 +644,8 @@ if(form) form.addEventListener('submit', async ev=>{
     if(!auth.currentUser) await signInAnonymously(auth);
     const uploaded=[];
     for(let i=0;i<files.length;i++){setStatus(`ફોટો ${i+1}/${files.length} અપલોડ થઈ રહ્યો છે…`);uploaded.push(await uploadPhoto(files[i]));}
+    const panoFile=document.getElementById('propertyPanorama')?.files?.[0];
+    let panoramaUrl='';if(panoFile){if(!['image/jpeg','image/png','image/webp'].includes(panoFile.type)||panoFile.size>8*1024*1024)throw new Error('360° ફોટો JPG/PNG/WEBP અને 8 MB સુધી હોવો જોઈએ.');let ratio=0;if(typeof createImageBitmap==='function'){const bmp=await createImageBitmap(panoFile);ratio=bmp.width/bmp.height;bmp.close();}else{ratio=await new Promise((resolve,reject)=>{const im=new Image(),u=URL.createObjectURL(panoFile);im.onload=()=>{resolve(im.width/im.height);URL.revokeObjectURL(u);};im.onerror=()=>{URL.revokeObjectURL(u);reject(new Error('360° ફોટો વાંચી શકાતો નથી.'));};im.src=u;});}if(ratio<1.8||ratio>2.2)throw new Error('360° ટૂર માટે 2:1 equirectangular પેનોરમા ફોટો જરૂરી છે.');const pano=await uploadPhoto(panoFile);panoramaUrl=pano.url;}
     const vfiles=[...(document.getElementById('propertyVideos')?.files||[])];
     const uploadedVideos=[];
     for(let i=0;i<vfiles.length;i++){
@@ -580,7 +656,7 @@ if(form) form.addEventListener('submit', async ev=>{
     const fd=new FormData(form); const payload={
       ownerName:String(fd.get('ownerName')||'').trim(), ownerType:String(fd.get('ownerType')||'owner'),
       type:String(fd.get('type')||''), purpose:String(fd.get('purpose')||''), location:String(fd.get('location')||'').trim(),
-      city:String(fd.get('city')||'ગાંધીનગર').trim(), price:String(fd.get('price')||'').trim(), description:String(fd.get('description')||'').trim(), ownerConsent:fd.get('ownerConsent')==='on', photos:uploaded, videos:uploadedVideos,
+      city:LAUNCH_CITY, price:String(fd.get('price')||'').trim(), description:String(fd.get('description')||'').trim(), ownerConsent:fd.get('ownerConsent')==='on', photos:uploaded, videos:uploadedVideos, ...(panoramaUrl?{panoramaUrl}:{}),
       status:'pending', expiresOn:new Date(Date.now()+90*86400000).toISOString().slice(0,10), createdAt:serverTimestamp(), submitterUid:auth.currentUser.uid
     };
     ['bhk','areaSqft','floor','furnishing','parking','deposit','offerTitle','offerText','offerUntil'].forEach(k=>{const v=String(fd.get(k)||'').trim();if(v)payload[k]=v;});
@@ -611,6 +687,8 @@ function mgShowUploadPreview(input,previewId,kind){
     figure.append(media,caption); box.appendChild(figure);
   });
 }
+const panoramaInput=document.getElementById('propertyPanorama');
+if(panoramaInput){panoramaInput.addEventListener('change',()=>{const f=panoramaInput.files?.[0],st=document.getElementById('panoramaSelectionStatus');if(f&&(!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>8*1024*1024)){if(st)st.textContent='ભૂલ: 360° ફોટો JPG/PNG/WEBP અને 8 MB સુધી હોવો જોઈએ.';panoramaInput.value='';}else if(st)st.textContent=f?'360° ફોટો પસંદ થયો. સંપૂર્ણ 360° અનુભવ માટે 2:1 equirectangular ફોટો વાપરો.':'વૈકલ્પિક 360° ફોટો પસંદ કરો.';mgShowUploadPreview(panoramaInput,'panoramaPreview','image');});}
 const videoInput=document.getElementById('propertyVideos');
 if(videoInput){videoInput.addEventListener('change',()=>{const st=document.getElementById('videoSelectionStatus');const fs=[...(videoInput.files||[])];const bad=fs.find(f=>!VIDEO_TYPES.includes(f.type)||f.size>VIDEO_MAX);if(st)st.textContent=bad?'ભૂલ: વિડિયો MP4/WEBM/MOV અને 25 MB સુધી જ હોવો જોઈએ.':(fs.length?`${fs.length} વિડિયો પસંદ કર્યા.`:'વૈકલ્પિક: MP4/WEBM/MOV, દરેક વિડિયો 25 MB સુધી.');if(bad)videoInput.value='';mgShowUploadPreview(videoInput,'propertyVideoPreview','video');});}
 const photoInput=document.getElementById('propertyPhotos');

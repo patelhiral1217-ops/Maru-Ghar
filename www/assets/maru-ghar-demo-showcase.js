@@ -217,7 +217,7 @@
    card.dataset.hasphotos=p.photos?.length?'1':'0';card.dataset.hasvideos='0';
    card.dataset.search=[p.title,p.city,p.area,p.type,p.purpose,p.bhk,p.desc].join(' ').toLowerCase();
    const photo=Array.isArray(p.photos)&&p.photos.length?p.photos[0]:'';
-   card.innerHTML='<div class="photo">'+(photo?'<img src="'+esc(photo)+'" alt="'+esc(p.title)+'" loading="lazy" style="width:100%;height:100%;object-fit:cover">':'<span>🏠</span>')+'<span class="pill">DEMO</span></div><div class="property-body"><div class="mg-demo-tag">ડેમો નમૂનો · ટેસ્ટ મિલકત</div><h3>'+esc(p.title)+'</h3><div class="loc">📍 '+esc(p.city)+' · '+esc(p.area)+'</div><div class="price">'+esc(p.price)+'</div><div class="details">'+esc(p.type)+' · '+esc(p.bhk||'')+' · '+esc(p.size||'')+'</div></div><div class="property-foot"><button class="btn" type="button">ડેમો મિલકતની સંપૂર્ણ વિગત જુઓ</button></div>';
+   card.innerHTML='<div class="photo">'+(photo?'<img src="'+esc(photo)+'" alt="'+esc(p.title)+'" loading="lazy" style="width:100%;height:100%;object-fit:cover">':'<span>🏠</span>')+'<span class="pill">DEMO</span></div><div class="property-body"><h3>'+esc(p.title)+'</h3><div class="loc">📍 '+esc(p.city)+' · '+esc(p.area)+'</div><div class="price">'+esc(p.price)+'</div><div class="details">'+esc(p.type)+' · '+esc(p.bhk||'')+' · '+esc(p.size||'')+'</div></div><div class="property-foot"><button class="btn" type="button">વિગત જુઓ</button></div>';
    card.querySelector('button').addEventListener('click',()=>{location.href='index.html?demo-property='+encodeURIComponent(p.id)});
    grid.appendChild(card);
   });

@@ -29,11 +29,14 @@ for(const [needle,msg] of [
 const fn=read('functions/index.js');
 for(const [needle,msg] of [
  ["exports.notifyAdminNewListing",'Admin new-listing notification function missing'],
+ ["exports.maruGharAiAssistant",'Secure customer AI assistant function missing'],
  ["exports.notifyPriceDrop",'Price-drop notification function missing'],
  ["exports.deleteMyAccount",'Account deletion callable function missing'],
  ["context.eventId",'Price-drop retry idempotency key missing'],
  ["admin.firestore().collection('adminTokens')",'Admin token lookup missing']
 ])if(!fn.includes(needle))errors.push(msg);
+const cityRules=rules.includes("data.city == 'ગાંધીનગર'") && rules.includes("resource.data.status == 'approved' && resource.data.city == 'ગાંધીનગર'") && rules.includes("request.resource.data.city == 'ગાંધીનગર'") && rules.includes("request.resource.data.name == 'ગાંધીનગર'") && rules.includes("allow delete: if false;");
+if(!cityRules)errors.push('Firestore Gandhinagar-only launch scope or historic city preservation rules missing');
 if(errors.length){console.error('FIREBASE DEPLOY PREFLIGHT FAILED');errors.forEach(x=>console.error(' - '+x));process.exit(1)}
 console.log(`FIREBASE DEPLOY PREFLIGHT PASS — target ${project}; Firestore rules/index paths, Node ${fnPkg.engines.node} Functions source, admin/customer privacy guards and required callable/trigger functions found.`);
 console.log('NOTE: This is a local preflight only. It does not authenticate, deploy, compile Rules in the Firebase emulator, or verify live project permissions.');
