@@ -872,3 +872,30 @@ No requirement in this section is considered complete merely because a source ma
   is crash-free. The new workflow must complete successfully before the Android
   emulator check is considered passed.
 
+
+
+## 25. Single source of truth — verified 31 December 2026
+
+This section supersedes earlier statements about the 31 December CI runs where they conflict. It records the exact branch head and evidence, not estimates.
+
+- Source branch: `work/maru-gallery-two-photo-shorts-2026-12-28`
+- Exact tested commit: `de3d1ff360dcee254206ffe564c581a708746e68`
+- PR #103: open, Draft, unmerged. No production Hosting deployment or live Firestore changes were made by this branch.
+- Android workflow run `52964346320`: **success**. The job completed project tests, Firebase Firestore rules compilation, release APK/AAB packaging and signing step, artifact upload, and Android emulator install + direct MainActivity launch. The log explicitly reports: `PASS: Maru Ghar process is running in the Android emulator.`
+- A second Android workflow on the same commit (`52964354277`) failed; it is a separate duplicate run. The successful run above is the authoritative emulator evidence for this commit.
+- Windows workflow run `52964354215`: **success**. npm/project checks, web package, installer build, Windows installer install and app launch smoke test all passed on the hosted Windows runner.
+- Quality Checks run `52964354163`: **success**. Validation run `52964354155`: **success**.
+- Artifacts downloaded and integrity-checked from these exact successful runs:
+  - Android artifact `18328284985`: APK and AAB ZIP integrity passed; SHA-256 values match `checksum-release.txt`.
+  - Windows artifact `18330231320`: Windows PE/NSIS installer, approximately 109 MiB.
+  - Web artifact `18329417048`: website ZIP integrity passed, approximately 5 MiB.
+- Important signing qualification: the GitHub Actions log reports that the permanent release-keystore secrets are missing and takes the TEST-only signing fallback. Therefore the current APK/AAB are **TEST-SIGNED ONLY**, not the permanent-key Play Store/upgrade-compatible release. Do not distribute these as final production releases. The known permanent keystore must be added to repository Actions secrets `MARU_KEYSTORE_BASE64`, `MARU_KEYSTORE_PASSWORD`, and `MARU_KEY_ALIAS`, then rebuild and compare the signing certificate fingerprint with the owner's permanent key.
+- AI source implementation and static regression check exist: authenticated callable `maruGharAiAssistant`, server-side `GEMINI_API_KEY`, approved Gandhinagar public listing context, private contact exclusion, quota and AI UI bridge. **AI is not live**: the Gemini secret must be configured in Firebase and the callable deployed; then test Gujarati/Hindi/English prompts against real approved listings.
+- Firebase Hosting deployment workflow is configured for `main`/manual dispatch and uses repository service-account secrets. The current PR branch has not been merged or deployed. Cloud Functions deployment is additionally gated by repository variable `DEPLOY_CLOUD_FUNCTIONS=true` and required provider secrets.
+- Customer auth, listing cache refresh, two-photo gallery, Shorts, Gandhinagar-only scope, language and UI behavior have automated/static regression coverage in the successful project checks. This is not the same as a full live Firebase account/listing/media workflow on a physical phone.
+- Remaining owner-controlled launch gates:
+  1. Add the three permanent Android signing secrets listed above; rebuild APK/AAB and verify the permanent certificate.
+  2. Configure Firebase secret `GEMINI_API_KEY`, enable the approved Cloud Functions deployment path, deploy `maruGharAiAssistant`, and test live AI.
+  3. Confirm the GitHub Firebase service-account secret and deployment permission; owner approval is required before PR #103 is marked ready/merged and production Hosting/rules/indexes/functions are deployed.
+  4. Run physical Android phone and real customer/admin account checks for signup/login, listing submission, image/video uploads, admin-only access, approval/deletion, Cloudinary cleanup and FCM push delivery.
+- Do not mark the whole project “launch complete” until these gates have evidence. Future chats must use this section as the single status reference and must not repeat old statuses without checking a newer commit/run.
