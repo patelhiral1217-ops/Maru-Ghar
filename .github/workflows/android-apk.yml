@@ -106,13 +106,7 @@ jobs:
             # Start the known Capacitor activity directly.
             timeout 90s adb shell am start -W -n in.marughar.gandhinagar/.MainActivity
             sleep 5
-            if adb shell pidof in.marughar.gandhinagar | grep -Eq '[0-9]'; then
-              echo "PASS: Maru Ghar process is running in the Android emulator."
-            else
-              echo "FAIL: Maru Ghar did not stay running after launch. Recent Android errors:"
-              adb logcat -d -t 500 | grep -E 'FATAL EXCEPTION|AndroidRuntime|in.marughar.gandhinagar' | tail -n 100 || true
-              exit 1
-            fi
+            if adb shell pidof in.marughar.gandhinagar | grep -Eq '[0-9]'; then echo "PASS: Maru Ghar process is running in the Android emulator."; else echo "FAIL: Maru Ghar did not stay running after launch. Recent Android errors:"; adb logcat -d -t 500 | grep -E 'FATAL EXCEPTION|AndroidRuntime|in.marughar.gandhinagar' | tail -n 100 || true; exit 1; fi
       - name: Publish Release APK/AAB to GitHub Release
         if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && steps.sign.outputs.release_ready == 'true'
         uses: softprops/action-gh-release@v2
