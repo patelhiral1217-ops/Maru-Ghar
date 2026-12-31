@@ -93,11 +93,21 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2
           disable-animations: true
           script: |
             set -eu
-            timeout 120s adb install -r "$APK_TO_INSTALL"
+            adb wait-for-device
+            # Wait until Android's package manager is actually available; boot_completed
+            # can be set a little before system services are ready on hosted emulators.
+            for attempt in $(seq 1 60); do
+              if adb shell cmd package list packages >/dev/null 2>&1; then
+                break
+              fi
+              sleep 2
+            done
+            adb shell cmd package list packages >/dev/null
+            timeout 120s adb install --no-incremental -r "$APK_TO_INSTALL"
             # Start the known Capacitor activity directly. "monkey" can time out
             # while dumping meminfo on software-rendered GitHub-hosted emulators.
             timeout 90s adb shell am start -W -n in.marughar.gandhinagar/.MainActivity
