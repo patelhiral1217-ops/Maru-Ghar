@@ -1,8 +1,6 @@
 name: Build Maru Ghar Android APK
 on:
   workflow_dispatch:
-  pull_request:
-    branches: ['main']
   push:
     branches: ['main', 'work/maru-gallery-two-photo-shorts-2026-12-28']
     tags: ['v*']
