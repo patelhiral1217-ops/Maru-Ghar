@@ -99,29 +99,20 @@ jobs:
           script: |
             set -eu
             adb wait-for-device
-            # Wait until Android's package manager is actually available; boot_completed
-            # can be set a little before system services are ready on hosted emulators.
-            for attempt in $(seq 1 60); do
-              if adb shell cmd package list packages >/dev/null 2>&1; then
-                break
-              fi
-              sleep 2
-            done
+            # The emulator action executes script lines through sh; keep readiness
+            # checks simple so shell loop syntax is not split across invocations.
             adb shell cmd package list packages >/dev/null
             timeout 120s adb install --no-incremental -r "$APK_TO_INSTALL"
-            # Start the known Capacitor activity directly. "monkey" can time out
-            # while dumping meminfo on software-rendered GitHub-hosted emulators.
+            # Start the known Capacitor activity directly.
             timeout 90s adb shell am start -W -n in.marughar.gandhinagar/.MainActivity
-            for attempt in $(seq 1 15); do
-              if adb shell pidof in.marughar.gandhinagar | grep -Eq '[0-9]'; then
-                echo "PASS: Maru Ghar process is running in the Android emulator."
-                exit 0
-              fi
-              sleep 2
-            done
-            echo "FAIL: Maru Ghar did not stay running after launch. Recent Android errors:"
-            adb logcat -d -t 500 | grep -E 'FATAL EXCEPTION|AndroidRuntime|in.marughar.gandhinagar' | tail -n 100 || true
-            exit 1
+            sleep 5
+            if adb shell pidof in.marughar.gandhinagar | grep -Eq '[0-9]'; then
+              echo "PASS: Maru Ghar process is running in the Android emulator."
+            else
+              echo "FAIL: Maru Ghar did not stay running after launch. Recent Android errors:"
+              adb logcat -d -t 500 | grep -E 'FATAL EXCEPTION|AndroidRuntime|in.marughar.gandhinagar' | tail -n 100 || true
+              exit 1
+            fi
       - name: Publish Release APK/AAB to GitHub Release
         if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && steps.sign.outputs.release_ready == 'true'
         uses: softprops/action-gh-release@v2
